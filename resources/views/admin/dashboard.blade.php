@@ -4,37 +4,74 @@
 
 @section('content')
     <section class="page-shell">
-        <div>
-            <x-breadcrumb :items="['Administrator' => null]" />
-            <h1 class="mt-6 text-3xl font-semibold tracking-tight text-zinc-950">Dasbor Administrator</h1>
-            <p class="mt-2 text-zinc-600">Ringkasan operasional Pinjemin.</p>
-            <div class="mt-4 flex flex-wrap gap-2"><x-button :href="route('admin.finance')">Keuangan &amp; Pencairan</x-button><x-button :href="route('admin.payment-methods.index')" variant="outline">Atur Rekening Pinjemin</x-button></div>
+        <header class="page-header">
+            <div>
+                <h1 class="admin-page-title">Dasbor Administrator</h1>
+                <p class="mt-2 text-sm text-zinc-600">Pantau aktivitas marketplace, pencairan, dan pekerjaan yang perlu ditangani.</p>
+            </div>
+            <x-workspace-tabs :action="route('admin.dashboard')" parameter="period" :selected="$report['days']" :options="[7 => '7 hari', 30 => '30 hari', 90 => '90 hari']" label="Periode dasbor" />
+        </header>
+
+        <p class="mt-4 text-sm text-zinc-600">
+            {{ $report['from']->locale('id')->translatedFormat('d M Y') }} – {{ $report['through']->locale('id')->translatedFormat('d M Y') }} WIB
+        </p>
+        <dl class="admin-metrics mt-3 sm:grid-cols-4">
+            <div><dt>Pemesanan Masuk</dt><dd>{{ number_format($report['bookings'], 0, ',', '.') }}</dd></div>
+            <div><dt>Pengguna Baru</dt><dd>{{ number_format($report['users'], 0, ',', '.') }}</dd></div>
+            <div><dt>Barang Aktif Saat Ini</dt><dd>{{ number_format($report['activeItems'], 0, ',', '.') }}</dd></div>
+            <div><dt>Komisi Tercatat</dt><dd><x-price :amount="$report['commissionMinor'] / 100" suffix="" /></dd></div>
+        </dl>
+
+        <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
+            <section class="admin-surface xl:col-start-2 xl:row-start-1" aria-labelledby="admin-queue-title" data-activity-list>
+                <div class="border-b border-zinc-200 p-5">
+                    <h2 id="admin-queue-title" class="text-lg font-semibold">Perlu Ditangani</h2>
+                    <p class="mt-1 text-sm leading-5 text-zinc-600">{{ $activity['bookingCount'] }} pemesanan · {{ $activity['identityCount'] }} pengajuan identitas</p>
+                </div>
+                @forelse($activity['tasks'] as $task)
+                    <a href="{{ $task['href'] }}" class="flex items-center gap-3 border-b border-zinc-100 px-5 py-3.5 last:border-b-0 hover:bg-brand-50 focus-visible:outline-offset-[-3px]">
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-sm font-semibold">{{ $task['title'] }}</h3>
+                            <p class="mt-1 wrap-anywhere text-xs text-zinc-600">{{ $task['context'] }}</p>
+                            @if($task['deadline'])
+                                <p class="mt-1 text-xs font-medium text-amber-800">Batas {{ $task['deadline']->copy()->timezone(\App\Models\Booking::RentalTimezone)->locale('id')->translatedFormat('d M H:i') }} WIB</p>
+                            @endif
+                        </div>
+                        <i data-lucide="arrow-right" class="size-4 shrink-0 text-brand-700" aria-hidden="true"></i>
+                    </a>
+                @empty
+                    <p class="px-5 py-6 text-sm text-zinc-600">Tidak ada tindakan yang perlu diselesaikan saat ini.</p>
+                @endforelse
+                @if($activity['bookingCount'] + $activity['identityCount'] > count($activity['tasks']))
+                    <p class="border-t border-zinc-200 px-5 py-3 text-xs text-zinc-600">Menampilkan {{ count($activity['tasks']) }} tugas prioritas.</p>
+                @endif
+            </section>
+
+            <div class="min-w-0 xl:col-start-1 xl:row-start-1">
+                @include('admin.partials.dashboard-chart', [
+                    'chartKey' => 'bookings',
+                    'chartTable' => $bookingTable,
+                    'chartSizeName' => 'bookings_per_page',
+                    'chartTitle' => 'Tren Pemesanan',
+                    'chartDescription' => 'Jumlah pengajuan yang masuk berdasarkan tanggal pemesanan.',
+                    'chartEmpty' => 'Belum ada pemesanan pada periode ini.',
+                    'chartType' => 'line',
+                ])
+            </div>
         </div>
 
-        <x-activity-list :activity="$activity" title="Antrean tindakan administrator" />
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <x-stat-card label="Total Pengguna" :value="$totalUsers" :href="route('admin.users.index')" />
-            <x-stat-card label="Total Barang" :value="$totalItems" />
-            <x-stat-card label="Barang Aktif" :value="$activeItems" />
-            <x-stat-card label="Total Pemesanan" :value="$totalBookings" />
-            <x-stat-card label="Pemesanan Perlu Tindakan" :value="$activity['bookingCount']" />
-        </div>
-
-        <div class="mt-8 grid gap-4 md:grid-cols-2">
-            <div class="card card-pad">
-                <h2 class="font-semibold text-zinc-950">Katalog</h2>
-                <dl class="mt-4 grid gap-3 text-sm">
-                    <div class="flex justify-between gap-4"><dt class="text-zinc-500">Kategori aktif</dt><dd class="font-semibold text-zinc-950">{{ $activeCategories }} / {{ $totalCategories }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-zinc-500">Barang tidak aktif</dt><dd class="font-semibold text-zinc-950">{{ $inactiveItems }}</dd></div>
-                </dl>
-            </div>
-            <div class="card card-pad">
-                <h2 class="font-semibold text-zinc-950">Pemesanan</h2>
-                <dl class="mt-4 grid gap-3 text-sm">
-                    <div class="flex justify-between gap-4"><dt class="text-zinc-500">Disetujui</dt><dd class="font-semibold text-zinc-950">{{ $approvedBookings }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-zinc-500">Dibatalkan</dt><dd class="font-semibold text-zinc-950">{{ $cancelledBookings }}</dd></div>
-                </dl>
-            </div>
+        <div class="mt-6">
+            @include('admin.partials.dashboard-chart', [
+                'chartKey' => 'transferredMinor',
+                'chartTable' => $transferTable,
+                'chartSizeName' => 'transfers_per_page',
+                'chartTitle' => 'Pencairan ke Pemilik',
+                'chartDescription' => 'Nominal yang sudah ditransfer berdasarkan tanggal transfer.',
+                'chartEmpty' => 'Belum ada transfer pencairan pada periode ini.',
+                'chartType' => 'bar',
+                'chartAction' => route('admin.finance', ['tab' => 'paid']),
+            ])
         </div>
     </section>
 @endsection
+

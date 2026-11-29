@@ -16,7 +16,7 @@
                     <x-status-badge :item="$item" />
                     <x-condition-badge :condition="$item->condition" />
                 </div>
-                <h1 class="mt-3 text-3xl font-bold tracking-tight text-zinc-950">{{ $item->name }}</h1>
+                <h1 class="admin-page-title mt-3 wrap-anywhere">{{ $item->name }}</h1>
                 <p class="mt-2 text-zinc-600">{{ $item->category->name }} / Pemilik: {{ $item->user->name }}</p>
             </div>
             @if ($item->is_active)
@@ -35,19 +35,20 @@
             @endif
         </div>
 
-        <div class="mt-8 grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-            <div class="space-y-4">
+        <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <section class="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1" aria-labelledby="admin-item-photos">
+                <h2 id="admin-item-photos" class="text-lg font-semibold">Foto Barang</h2>
                 <x-item-image :item="$item" class="h-80" />
+                @if($item->photos->count() > 1)
                 <div class="grid grid-cols-3 gap-3">
-                    @forelse ($item->photos as $photo)
+                    @foreach ($item->photos as $photo)
                         <img src="{{ $photo->url() }}" alt="{{ $item->name }}" class="aspect-[4/3] w-full rounded-md bg-zinc-50 object-contain" loading="lazy">
-                    @empty
-                        <div class="col-span-3 rounded-md border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">Foto belum tersedia.</div>
-                    @endforelse
+                    @endforeach
                 </div>
-            </div>
+                @endif
+            </section>
 
-            <div class="card card-pad">
+            <div class="admin-surface p-5 sm:p-6 lg:col-start-1 lg:row-start-1">
                 <x-price :amount="$item->daily_price" class="text-2xl font-bold text-blue-700" />
                 <dl class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
                     <div><dt class="font-medium text-zinc-500">Kota</dt><dd class="mt-1 text-zinc-950">{{ $item->city }}</dd></div>

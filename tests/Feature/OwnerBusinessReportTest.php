@@ -42,7 +42,9 @@ class OwnerBusinessReportTest extends TestCase
 
         $response = $this->actingAs($owner)->get(route('owner.dashboard', ['period' => 7]));
 
-        $response->assertOk()->assertSee('Tren Pemesanan')->assertDontSee('Barang Pemilik Lain');
+        $response->assertOk()->assertSee('Tren Pemesanan')->assertDontSee('Barang Pemilik Lain')
+            ->assertSee('data-dashboard-chart-plot="line"', false)
+            ->assertSee('data-dashboard-chart-values="[1,0,0,0,0,0,2]"', false);
         $report = $response->viewData('businessReport');
         $this->assertSame(3, $report['orders']);
         $this->assertSame(2, $report['renters']);
@@ -72,7 +74,9 @@ class OwnerBusinessReportTest extends TestCase
 
         $response = $this->actingAs($owner)->get(route('owner.dashboard', ['period' => 7]));
 
-        $response->assertOk()->assertSee('Rp 137.501')->assertSee('Rp 6.501');
+        $response->assertOk()->assertSee('Rp 137.501')->assertSee('Rp 6.501')
+            ->assertSee('data-dashboard-chart-plot="bar"', false)
+            ->assertSee('data-dashboard-chart-values="[9550025,0,0,0,0,0,4200075]"', false);
         $report = $response->viewData('businessReport');
         $this->assertSame(13750100, $report['transferredCents']);
         $this->assertSame(650100, $report['commissionCents']);
@@ -86,6 +90,7 @@ class OwnerBusinessReportTest extends TestCase
         $this->get(route('owner.dashboard', ['period' => 90]))->assertOk()
             ->assertSee('Belum ada transfer yang tercatat pada periode ini.')
             ->assertSee('Belum ada pengajuan pada periode ini.')
+            ->assertDontSee('data-dashboard-chart-plot', false)
             ->assertViewHas('businessReport', fn (array $report): bool => $report['days'] === 90 && count($report['periods']) === 6);
 
         $this->get(route('owner.dashboard', ['period' => '365']))->assertOk()

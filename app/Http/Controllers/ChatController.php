@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SendChatMessageRequest;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Models\ChatConversation;
 use App\Models\Item;
@@ -27,7 +28,7 @@ class ChatController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         $inboxSearch = $this->inboxSearch($request);
-        $conversations = $this->inbox($request->user(), $request->integer('page', 1), $inboxSearch);
+        $conversations = $this->inbox($request, $inboxSearch);
 
         if ($request->expectsJson()) {
             return response()->json(['html' => view('chat.inbox', [
@@ -83,7 +84,7 @@ class ChatController extends Controller
         $block = $this->chat->blockState($viewer->id, $other->id);
 
         return view('chat.show', [
-            'conversations' => $this->inbox($viewer, $request->integer('page', 1), $inboxSearch),
+            'conversations' => $this->inbox($request, $inboxSearch),
             'inboxSearch' => $inboxSearch,
             'conversation' => $conversation,
             'other' => $other,
@@ -148,7 +149,7 @@ class ChatController extends Controller
         $other = $viewer->id === $renterId ? $item->user : $booking->renter;
 
         return view('chat.create', [
-            'conversations' => $this->inbox($viewer, 1),
+            'conversations' => $this->inbox($request),
             'item' => $item,
             'other' => $other,
             'booking' => $booking,
@@ -174,8 +175,10 @@ class ChatController extends Controller
         return $conversation->closedMessage() ?? ($blocked ? 'Pengiriman pesan antara kedua akun tidak tersedia.' : null);
     }
 
-    private function inbox(User $user, int $page, string $search = ''): LengthAwarePaginator
+    private function inbox(Request $request, string $search = ''): LengthAwarePaginator
     {
+        $user = $request->user();
+        $size = ListPageSize::resolve($request);
         $query = ChatConversation::query()->forParticipant($user)->withUnreadFor($user);
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
@@ -183,8 +186,8 @@ class ChatController extends Controller
         }
 
         return $query->with(['owner:id,name,profile_photo', 'renter:id,name,profile_photo', 'latestMessage'])
-            ->latest('updated_at')->latest('id')->paginate(15, page: max(1, $page))
-            ->withPath(route('chat.index'))->appends($search !== '' ? ['q' => $search] : []);
+            ->latest('updated_at')->latest('id')->paginate($size, page: max(1, $request->integer('page', 1)))
+            ->withPath(route('chat.index'))->appends(($search !== '' ? ['q' => $search] : []) + ListPageSize::query($size));
     }
 
     private function incomingId(Collection $messages, User $viewer): ?int

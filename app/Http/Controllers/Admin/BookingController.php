@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BookingStatus;
 use App\Http\Controllers\Controller;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Services\BookingActionPresenter;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class BookingController extends Controller
             })
             ->latest()
             ->orderByDesc('id')
-            ->paginate(15)
+            ->paginate(ListPageSize::resolve($request))
             ->withQueryString();
 
         return view('admin.bookings.index', [

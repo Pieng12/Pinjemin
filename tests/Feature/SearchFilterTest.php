@@ -182,7 +182,7 @@ class SearchFilterTest extends TestCase
     }
 
     #[DataProvider('listRoutes')]
-    public function test_pagination_preserves_filters_and_existing_page_sizes(string $route, string $key, int $pageSize): void
+    public function test_pagination_preserves_filters_and_defaults_to_ten(string $route, string $key, int $pageSize): void
     {
         $viewer = User::factory()->admin()->create(['name' => 'Viewer']);
         $category = Category::factory()->create(['name' => 'Camera', 'slug' => 'camera']);
@@ -217,12 +217,55 @@ class SearchFilterTest extends TestCase
         return [
             'users' => ['admin.users.index', 'users', 10],
             'categories' => ['admin.categories.index', 'categories', 10],
-            'admin items' => ['admin.items.index', 'items', 15],
+            'admin items' => ['admin.items.index', 'items', 10],
             'own items' => ['my-items.index', 'items', 10],
-            'admin bookings' => ['admin.bookings.index', 'bookings', 15],
+            'admin bookings' => ['admin.bookings.index', 'bookings', 10],
             'renter bookings' => ['my-bookings.index', 'bookings', 10],
             'incoming bookings' => ['incoming-bookings.index', 'bookings', 10],
         ];
+    }
+
+    public function test_page_size_picker_preserves_filters_and_starts_at_page_one(): void
+    {
+        $admin = User::factory()->admin()->create();
+        User::factory()->count(12)->create(['name' => 'Needle']);
+        $parameters = ['q' => 'Needle', 'role' => User::RoleUser, 'per_page' => 5];
+        $response = $this->actingAs($admin)->get(route('admin.users.index', $parameters + ['page' => 2]))->assertOk();
+        $users = $response->viewData('users');
+        $this->assertSame(5, $users->count());
+        $this->assertSame(6, $users->firstItem());
+        $this->assertSame(route('admin.users.index', $parameters + ['page' => 3]), $users->nextPageUrl());
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $form = $xpath->query('//form[@data-list-page-size]')->item(0);
+        $options = [];
+        foreach ($xpath->query('.//select[@name="per_page"]/option', $form) as $option) {
+            $options[] = $option->getAttribute('value');
+        }
+        $this->assertSame(['5', '10', '15', '25', '50', '100'], $options);
+        $this->assertSame(1, $xpath->query('.//option[@value="5" and @selected]', $form)->length);
+        $this->assertSame(1, $xpath->query('.//input[@name="q" and @value="Needle"]', $form)->length);
+        $this->assertSame(1, $xpath->query('.//input[@name="role" and @value="'.User::RoleUser.'"]', $form)->length);
+        $this->assertSame(0, $xpath->query('.//input[@name="page"]', $form)->length);
+        $this->assertSame(1, $xpath->query('//form[@role="search"]/input[@name="per_page" and @value="5"]')->length);
+
+        $this->get(route('admin.users.index', array_replace($parameters, ['per_page' => 25])))
+            ->assertViewHas('users', fn ($results) => $results->currentPage() === 1 && $results->perPage() === 25 && $results->count() === 12);
+        $this->get(route('admin.users.index', array_replace($parameters, ['per_page' => 500])))
+            ->assertViewHas('users', fn ($results) => $results->perPage() === 10);
+        $this->get(route('admin.users.index', array_replace($parameters, ['per_page' => [5]])))
+            ->assertViewHas('users', fn ($results) => $results->perPage() === 10);
+    }
+
+    public function test_empty_admin_lists_hide_page_size_controls(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['admin.payment-methods.index', 'admin.launch-promo.index', 'admin.finance'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('data-list-page-size', false);
+        }
     }
 
     #[DataProvider('invalidFilters')]

@@ -92,6 +92,6 @@
             </div>
         @endif
 
-        <div class="mt-6">{{ $bookings->links() }}</div>
+        <x-list-pagination :paginator="$bookings" class="mt-6" />
     </section>
 @endsection

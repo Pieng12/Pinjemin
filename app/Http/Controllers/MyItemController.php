@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\ItemStatus;
+use App\ListPageSize;
 use App\Models\Category;
 use App\Models\Item;
 use App\Services\AvailabilityService;
 use App\Services\ItemPhotoStorage;
+use App\Services\LaunchPromo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -45,7 +47,7 @@ class MyItemController extends Controller
             ->when(filled($filters['q'] ?? null), fn ($query) => $query->where('name', 'like', '%'.$filters['q'].'%'))
             ->latest()
             ->orderByDesc('id')
-            ->paginate(10)
+            ->paginate(ListPageSize::resolve($request))
             ->withQueryString();
 
         return view('my-items.index', [
@@ -68,11 +70,12 @@ class MyItemController extends Controller
         ]);
     }
 
-    public function store(StoreItemRequest $request, ItemPhotoStorage $photoStorage): RedirectResponse
+    public function store(StoreItemRequest $request, ItemPhotoStorage $photoStorage, LaunchPromo $promo): RedirectResponse
     {
-        $item = DB::transaction(function () use ($request, $photoStorage): Item {
+        $item = DB::transaction(function () use ($request, $photoStorage, $promo): Item {
             $item = $request->user()->items()->create($this->itemData($request->validated()));
             $this->storePhotos($item, $request->file('photos', []), $photoStorage);
+            $promo->recordPublication($item);
 
             return $item;
         });
@@ -80,7 +83,7 @@ class MyItemController extends Controller
         return redirect()->route('my-items.show', $item)->with('status', 'Barang berhasil ditambahkan.');
     }
 
-    public function show(Item $item): View
+    public function show(Item $item, LaunchPromo $promo): View
     {
         Gate::authorize('view', $item);
 
@@ -88,6 +91,7 @@ class MyItemController extends Controller
 
         return view('my-items.show', [
             'item' => $item,
+            'promoClaimedAt' => $promo->ownerClaimedAt($item),
         ]);
     }
 
@@ -107,15 +111,18 @@ class MyItemController extends Controller
         ]);
     }
 
-    public function update(UpdateItemRequest $request, Item $item, AvailabilityService $availability, ItemPhotoStorage $photoStorage): RedirectResponse
+    public function update(UpdateItemRequest $request, Item $item, AvailabilityService $availability, ItemPhotoStorage $photoStorage, LaunchPromo $promo): RedirectResponse
     {
-        $item = DB::transaction(function () use ($request, $item, $availability, $photoStorage): Item {
+        $item = DB::transaction(function () use ($request, $item, $availability, $photoStorage, $promo): Item {
             $item = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             if ($request->integer('quantity') < $item->quantity && $request->integer('quantity') < $availability->minimumStockRequired($item)) {
                 throw ValidationException::withMessages(['quantity' => 'Jumlah unit tidak boleh kurang dari stok yang sedang direservasi.']);
             }
             $item->update($this->itemData($request->validated(), $item));
             $this->storePhotos($item, $request->file('photos', []), $photoStorage);
+            if ($item->wasChanged('is_active') || $item->wasChanged('status')) {
+                $promo->recordPublication($item);
+            }
 
             return $item;
         });
@@ -144,7 +151,7 @@ class MyItemController extends Controller
         return redirect()->route('my-items.index')->with('status', 'Barang berhasil dihapus.');
     }
 
-    public function toggleStatus(Item $item): RedirectResponse
+    public function toggleStatus(Item $item, LaunchPromo $promo): RedirectResponse
     {
         Gate::authorize('manage', $item);
 
@@ -154,7 +161,7 @@ class MyItemController extends Controller
             return back()->withErrors(['photos' => 'Barang aktif harus memiliki minimal satu foto.']);
         }
 
-        DB::transaction(function () use ($item, $willActivate): void {
+        DB::transaction(function () use ($item, $willActivate, $promo): void {
             $item = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             if ($willActivate && ! filled($item->address)) {
                 throw ValidationException::withMessages(['address' => 'Lengkapi lokasi pengambilan sebelum mengaktifkan barang.']);
@@ -163,6 +170,7 @@ class MyItemController extends Controller
                 'is_active' => $willActivate,
                 'status' => $willActivate ? ItemStatus::Available : ItemStatus::Inactive,
             ]);
+            $promo->recordPublication($item);
         });
 
         return back()->with('status', $willActivate ? 'Barang berhasil diaktifkan.' : 'Barang berhasil dinonaktifkan.');

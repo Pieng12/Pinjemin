@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\ItemCondition;
 use App\ItemStatus;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Item;
 use App\Services\AvailabilityService;
+use App\Services\LaunchPromo;
 use App\Services\RentalPriceCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +20,9 @@ use Illuminate\View\View;
 
 class ItemController extends Controller
 {
-    public function index(Request $request, AvailabilityService $availability): View
+    public function index(Request $request, AvailabilityService $availability, LaunchPromo $promo): View
     {
+        $pageSize = ListPageSize::resolve($request);
         $validator = Validator::make($request->query(), [
             'q' => ['nullable', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:255'],
@@ -41,7 +44,7 @@ class ItemController extends Controller
             'quantity.min' => 'Jumlah unit minimal satu.',
         ]);
         if ($validator->fails()) {
-            throw (new ValidationException($validator))->redirectTo(route('browse'));
+            throw (new ValidationException($validator))->redirectTo(route('browse', ListPageSize::query($pageSize)));
         }
         $filters = $validator->validated();
         $period = $this->periodSelection($filters);
@@ -73,7 +76,8 @@ class ItemController extends Controller
             default => $items->latest()->orderByDesc('id'),
         };
 
-        $results = $items->with(['category', 'user', 'primaryPhoto'])->paginate(12)->appends($filters);
+        $results = $items->with(['category', 'user', 'primaryPhoto'])->paginate($pageSize)
+            ->appends($filters + ListPageSize::query($pageSize));
         $categories = Category::active()
             ->withExists(['items as has_marketplace_items' => fn ($query) => $query->marketplace()])
             ->orderBy('name')->get();
@@ -87,10 +91,11 @@ class ItemController extends Controller
             'cities' => Item::query()->marketplace()->select('city')->distinct()->orderBy('city')->pluck('city'),
             'filters' => $filters,
             'period' => $period,
+            'promoRunning' => $promo->isRunning(),
         ]);
     }
 
-    public function show(Request $request, Item $item, AvailabilityService $availability, RentalPriceCalculator $calculator): View
+    public function show(Request $request, Item $item, AvailabilityService $availability, RentalPriceCalculator $calculator, LaunchPromo $promo): View
     {
         $item->load(['category', 'user', 'photos']);
 
@@ -112,6 +117,7 @@ class ItemController extends Controller
             'selection' => $selection,
             'estimate' => $estimate,
             'availableUnits' => $availableUnits,
+            'promoRunning' => $promo->isRunning(),
         ]);
     }
 

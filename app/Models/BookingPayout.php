@@ -14,7 +14,7 @@ class BookingPayout extends Model
     use HasFactory;
 
     protected $fillable = [
-        'booking_id', 'status', 'commission_rate', 'commission_amount', 'amount',
+        'booking_id', 'status', 'commission_rate', 'commission_amount', 'promo_commission_return', 'amount',
         'destination_snapshot', 'events', 'hold_reason', 'processed_by_user_id',
         'processing_at', 'paid_at', 'received_at', 'transaction_reference', 'transaction_key', 'proof_path', 'note',
     ];
@@ -51,6 +51,7 @@ class BookingPayout extends Model
     {
         return [
             'commission_rate' => 'decimal:2', 'commission_amount' => 'decimal:2', 'amount' => 'decimal:2',
+            'promo_commission_return' => 'decimal:2',
             'destination_snapshot' => 'array', 'events' => 'array',
             'processing_at' => 'datetime', 'paid_at' => 'datetime', 'received_at' => 'datetime',
         ];

@@ -58,6 +58,6 @@
             </div>
         @endif
 
-        <div class="mt-5">{{ $bookings->links() }}</div>
+        <x-list-pagination :paginator="$bookings" class="mt-5" />
     </section>
 @endsection

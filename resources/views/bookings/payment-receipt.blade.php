@@ -23,6 +23,9 @@
     <h2>{{ $invoice['item_name'] ?? 'Barang' }}</h2>
     <p>{{ $invoice['owner']['name'] ?? 'Pemilik' }} / {{ $invoice['renter']['name'] ?? 'Penyewa' }}</p>
     <p>Periode {{ \Illuminate\Support\Carbon::parse($details['start_date'])->format('d M Y') }} - {{ \Illuminate\Support\Carbon::parse($details['end_date'])->format('d M Y') }}</p>
+    @if(($details['promo_discount'] ?? 0) > 0)
+        <p>Diskon promo Pinjemin {{ $money($details['promo_discount']) }} sudah diperhitungkan pada tagihan.</p>
+    @endif
     <table style="margin-top:18px"><thead><tr><th>Pembayaran</th><th>Metode / Pemeriksa</th><th class="amount">Nominal</th></tr></thead><tbody>
         @foreach($receipt['payments'] as $payment)
             <tr><td>{{ match($payment['kind']) {'deposit' => 'DP', 'balance' => 'Pelunasan', 'cash_balance' => 'Pelunasan tunai', default => 'Lunas'} }}<br><span class="muted">{{ $payment['transferred_at'] ? \Illuminate\Support\Carbon::parse($payment['transferred_at'])->timezone(\App\Models\Booking::RentalTimezone)->format('d M Y H:i').' WIB' : '' }}</span></td><td>{{ $payment['method']['label'] ?? ucfirst($payment['channel']) }}<br><span class="muted">{{ $payment['reviewer'] ?? 'Pemilik' }}</span></td><td class="amount">{{ $money($payment['amount']) }}</td></tr>

@@ -58,10 +58,10 @@
                         @endforeach
                     </ul>
                 </div>
-                <div class="mt-5">{{ $payouts->links() }}</div>
             @else
                 <p class="mt-3 rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-600">Rincian pencairan muncul setelah Anda menerima pemesanan melalui Pinjemin.</p>
             @endif
+            <x-list-pagination :paginator="$payouts" class="mt-5" />
         </section>
     </section>
 @endsection

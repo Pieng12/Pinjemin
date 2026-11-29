@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreIdentityVerificationRequest;
+use App\ListPageSize;
 use App\Models\IdentityVerification;
 use App\Services\IdentityVerificationService;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,10 @@ class IdentityVerificationController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('identity.index', ['verifications' => $request->user()->identityVerifications()->get(), 'current' => $request->user()->currentIdentity()]);
+        return view('identity.index', [
+            'verifications' => $request->user()->identityVerifications()->paginate(ListPageSize::resolve($request))->withQueryString(),
+            'current' => $request->user()->currentIdentity(),
+        ]);
     }
 
     public function store(StoreIdentityVerificationRequest $request, IdentityVerificationService $service): RedirectResponse
@@ -43,18 +47,25 @@ class IdentityVerificationController extends Controller
             $query->where('status', $status);
         }
 
-        return view('admin.identity.index', ['verifications' => $query->latest('id')->paginate(15)->withQueryString(), 'status' => $status]);
+        return view('admin.identity.index', ['verifications' => $query->latest('id')->paginate(ListPageSize::resolve($request))->withQueryString(), 'status' => $status]);
     }
 
-    public function show(IdentityVerification $verification): View
+    public function show(Request $request, IdentityVerification $verification): View
     {
         Gate::authorize('view', $verification);
-        if (request()->user()->isAdmin()) {
-            $verification->audit('details_viewed', request()->user());
+        $viewer = $request->user();
+        $adminReview = $viewer->isAdmin()
+            && ! ($viewer->id === $verification->user_id && $request->query('view') === 'account');
+
+        if ($viewer->isAdmin()) {
+            $verification->audit('details_viewed', $viewer);
         }
 
-        return view('identity.show', ['verification' => $verification->load('user'),
-            'events' => DB::table('identity_verification_events')->where('identity_verification_id', $verification->id)->orderBy('id')->get()]);
+        return view('identity.show', [
+            'verification' => $verification->load('user'),
+            'adminReview' => $adminReview,
+            'events' => DB::table('identity_verification_events')->where('identity_verification_id', $verification->id)->orderBy('id')->get(),
+        ]);
     }
 
     public function image(IdentityVerification $verification): Response

@@ -33,6 +33,7 @@ import {
     SlidersHorizontal,
     ShieldCheck,
     Store,
+    Tag,
     UserCheck,
     X,
 } from 'lucide';
@@ -76,6 +77,10 @@ function initializeAvatars(root) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-list-page-size]').forEach((form) => {
+        form.querySelector('select').addEventListener('change', () => form.requestSubmit());
+        form.querySelector('button[type="submit"]').classList.add('hidden');
+    });
     initializeLegalModal();
     initializeWorkspace();
     initializeFormAccessibility();
@@ -116,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
             SlidersHorizontal,
             ShieldCheck,
             Store,
+            Tag,
             UserCheck,
             X,
         },

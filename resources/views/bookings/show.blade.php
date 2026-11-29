@@ -185,6 +185,12 @@
                                 @endif
                             </dd></div>
                         @endif
+                        @if($booking->promo_discount > 0)
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-zinc-600">Diskon promo Pinjemin</dt>
+                                <dd class="font-semibold text-brand-700">−<x-price :amount="$booking->promo_discount" suffix="" /></dd>
+                            </div>
+                        @endif
                         <div class="flex justify-between gap-4 border-t border-zinc-200 pt-3 text-base">
                             <dt class="font-bold text-zinc-950">Total</dt>
                             <dd class="font-bold text-blue-700"><x-price :amount="$booking->total_amount" suffix="" /></dd>

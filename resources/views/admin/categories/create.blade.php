@@ -10,10 +10,9 @@
             'Tambah' => null,
         ]" />
 
-        <div class="card card-pad mt-6">
-            <p class="eyebrow">Master data</p>
-            <h1 class="mt-2 text-2xl font-bold tracking-tight text-zinc-950">Tambah kategori</h1>
-            <form method="POST" action="{{ route('admin.categories.store') }}" class="mt-6 grid gap-5">
+        <h1 class="admin-page-title mt-5">Tambah Kategori</h1>
+        <div class="admin-surface mt-5 p-5 sm:p-6">
+            <form method="POST" action="{{ route('admin.categories.store') }}" class="grid gap-5">
                 @csrf
                 @include('admin.categories.partials.form', ['category' => null])
                 <div class="flex flex-wrap gap-3">

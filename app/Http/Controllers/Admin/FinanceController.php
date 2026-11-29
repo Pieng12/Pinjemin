@@ -6,6 +6,7 @@ use App\BookingPaymentStatus;
 use App\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ManageBookingPayoutRequest;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\BookingPayout;
@@ -51,15 +52,16 @@ class FinanceController extends Controller
                 });
             $query->whereIntegerInRaw('id', $eligible);
         }
-        $bookings = $query->latest('id')->paginate(15)->withQueryString();
+        $bookings = $query->latest('id')->paginate(ListPageSize::resolve($request))->withQueryString();
         $bookings->getCollection()->each(fn (Booking $booking) => $booking->payout->setRelation('booking', $booking));
         $received = (float) BookingPayment::query()->whereHas('booking.payout')->where('status', BookingPaymentStatus::Verified)->sum('amount');
         $refunded = (float) BookingRefund::query()->whereHas('booking.payout')->sum('amount');
         $paid = (float) BookingPayout::query()->where('status', 'paid')->sum('amount');
         $commission = (float) BookingPayout::query()->where('status', 'paid')->sum('commission_amount');
+        $fundedDiscounts = (float) Booking::query()->whereHas('payout', fn ($payout) => $payout->where('status', 'paid'))->sum('promo_discount');
 
-        return view('admin.finance', compact('bookings', 'tab', 'received', 'refunded', 'paid', 'commission') + [
-            'held' => round($received - $refunded - $paid - $commission, 2),
+        return view('admin.finance', compact('bookings', 'tab', 'received', 'refunded', 'paid', 'commission', 'fundedDiscounts') + [
+            'held' => round($received + $fundedDiscounts - $refunded - $paid - $commission, 2),
         ]);
     }
 
@@ -137,7 +139,8 @@ class FinanceController extends Controller
         $query = BookingPayout::query()->whereHas('booking.item', fn ($query) => $query->where('user_id', $request->user()->id));
 
         return view('owner.payouts', [
-            'payouts' => (clone $query)->with(['booking.item', 'booking.payments', 'booking.conditionSessions'])->latest('id')->paginate(12),
+            'payouts' => (clone $query)->with(['booking.item', 'booking.payments', 'booking.conditionSessions'])->latest('id')
+                ->paginate(ListPageSize::resolve($request))->withQueryString(),
             'paidAmount' => (clone $query)->where('status', 'paid')->sum('amount'),
             'pendingAmount' => (clone $query)->whereNotIn('status', ['paid', 'cancelled'])->sum('amount'),
         ]);

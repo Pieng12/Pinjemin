@@ -32,6 +32,10 @@
             </div>
         </header>
 
+        @if($promoRunning && ! $isOwner)
+            <p class="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-4 text-sm leading-6 text-brand-800"><strong>Promo sewa 10%</strong> hingga Rp10.000 dari biaya sewa untuk 10 akun pertama. Potongan dikonfirmasi pada tagihan saat pembayaran dibuka.</p>
+        @endif
+
         <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-6 xl:grid-cols-[minmax(0,1fr)_408px]">
             <div class="grid min-w-0 gap-5">
                 <div data-gallery class="card min-w-0 p-3 sm:p-4">

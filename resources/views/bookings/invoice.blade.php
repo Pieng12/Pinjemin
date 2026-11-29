@@ -48,6 +48,9 @@
         <tr><td>Sewa: {{ $money($details['daily_price']) }} x {{ $details['rental_days'] }} hari x {{ $details['quantity'] }} unit</td><td class="amount">{{ $money($details['subtotal']) }}</td></tr>
         <tr><td>{{ ($invoice['pricing_version'] ?? 1) >= 2 ? 'DP (bagian dari total, bukan biaya tambahan)' : 'DP sesuai perhitungan pengajuan lama' }}</td><td class="amount">{{ $money($details['deposit_amount']) }}</td></tr>
         <tr><td>Biaya Pengiriman ke penyewa</td><td class="amount">{{ $money($details['delivery_fee']) }}</td></tr>
+        @if(($details['promo_discount'] ?? 0) > 0)
+            <tr><td>Diskon promo Pinjemin</td><td class="amount">-{{ $money($details['promo_discount']) }}</td></tr>
+        @endif
         <tr class="total"><td>Total</td><td class="amount">{{ $money($details['total_amount']) }}</td></tr>
     </table>
     <div class="section"><h2>Status Pembayaran</h2>@if($booking->payment_legacy)<p>Lunas - data lama. Rincian transaksi pembayaran tidak tercatat.</p>@else<p>Terverifikasi: {{ $money($booking->verifiedAmount()) }}</p>@endif<p>Sisa pembayaran: {{ $money($booking->remainingAmount()) }}</p>@if($booking->refund_status)<p>Refund: {{ $booking->refund_status === 'refunded' ? 'Sudah dicatat' : 'Menunggu pengembalian dana' }}</p>@endif</div>

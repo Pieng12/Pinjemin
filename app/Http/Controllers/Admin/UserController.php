@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\ListPageSize;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class UserController extends Controller
                 })
                 ->latest()
                 ->orderByDesc('id')
-                ->paginate(10)
+                ->paginate(ListPageSize::resolve($request))
                 ->withQueryString(),
             'totalCount' => User::query()->count(),
             'roles' => $roles,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\ListPageSize;
 use App\Models\ChatReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class ChatReportController extends Controller
         $reports = ChatReport::query()
             ->with(['message.conversation:id,item_name', 'message.sender:id,name', 'reporter:id,name'])
             ->when($status === 'open', fn ($query) => $query->whereNull('resolved_at'), fn ($query) => $query->whereNotNull('resolved_at'))
-            ->latest('id')->paginate(15)->withQueryString();
+            ->latest('id')->paginate(ListPageSize::resolve($request))->withQueryString();
 
         return view('admin.chat-reports.index', compact('reports', 'status'));
     }

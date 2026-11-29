@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
+use App\ListPageSize;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class CategoryController extends Controller
                 })
                 ->orderByDesc('is_active')
                 ->orderBy('name')
-                ->paginate(10)
+                ->paginate(ListPageSize::resolve($request))
                 ->withQueryString(),
             'totalCount' => Category::query()->count(),
             'filters' => $filters,

@@ -12,7 +12,8 @@
         $filterCount = $activeFilters->except('q')->count() + ($period !== [] ? 1 : 0);
         $hasDetailedFilters = $errors->any() || $period !== [] || $activeFilters->except(['q', 'category'])->isNotEmpty();
         $filterLabels = ['q' => 'Pencarian', 'category' => 'Kategori', 'city' => 'Kota', 'condition' => 'Kondisi', 'min_price' => 'Harga minimum', 'max_price' => 'Harga maksimum'];
-        $categoryFilters = collect($filters)->except('category')->all();
+        $pageSizeQuery = \App\ListPageSize::query($items->perPage());
+        $categoryFilters = collect($filters)->except('category')->all() + $pageSizeQuery;
         $selectedCategory = $filters['category'] ?? '';
     @endphp
     <section class="page-shell catalog-page">
@@ -21,7 +22,14 @@
             <p class="mt-1.5 text-sm leading-6 text-zinc-600">Cari berdasarkan kategori, lokasi, harga, atau ketersediaan pada periode sewa Anda.</p>
         </div>
 
+        @if($promoRunning)
+            <p class="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-4 text-sm leading-6 text-brand-800"><strong>Promo sewa 10%</strong> hingga Rp10.000 untuk 10 akun pertama. Potongan berlaku langsung pada tagihan jika kuota tersedia saat pembayaran dibuka.</p>
+        @endif
+
         <form method="GET" action="{{ route('browse') }}" class="mt-5" data-catalog-search>
+            @foreach($pageSizeQuery as $key => $value)
+                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+            @endforeach
             <div class="rounded-lg border border-brand-100 bg-linear-to-br from-brand-50 to-white p-3 sm:p-4">
                 <div class="catalog-search">
                     <div class="catalog-search-row">
@@ -94,7 +102,7 @@
                                 </div>
                             </fieldset>
                             <div class="mt-5 flex flex-wrap justify-end gap-3 border-t border-zinc-100 pt-4">
-                                <x-button :href="route('browse')" variant="outline">Reset</x-button>
+                                <x-button :href="route('browse', $pageSizeQuery)" variant="outline">Reset</x-button>
                                 <x-button type="submit">Terapkan</x-button>
                             </div>
                         </div>
@@ -124,7 +132,7 @@
                                     default => $value,
                                 };
                             @endphp
-                            <a href="{{ route('browse', collect($filters)->except($key)->all()) }}" class="catalog-filter-chip" aria-label="Hapus filter {{ $filterLabels[$key] }}">
+                            <a href="{{ route('browse', collect($filters)->except($key)->all() + $pageSizeQuery) }}" class="catalog-filter-chip" aria-label="Hapus filter {{ $filterLabels[$key] }}">
                                 <span class="min-w-0 break-words">{{ $filterLabels[$key] }}:
                                     @if (in_array($key, ['min_price', 'max_price'], true))
                                         <x-price :amount="$value" suffix="" />
@@ -136,7 +144,7 @@
                             </a>
                         @endforeach
                         @if($period !== [])
-                            <a href="{{ route('browse', collect($filters)->except($periodKeys)->all()) }}" class="catalog-filter-chip" aria-label="Hapus filter periode dan jumlah unit">
+                            <a href="{{ route('browse', collect($filters)->except($periodKeys)->all() + $pageSizeQuery) }}" class="catalog-filter-chip" aria-label="Hapus filter periode dan jumlah unit">
                                 {{ \Illuminate\Support\Carbon::parse($period['start_date'])->locale('id')->translatedFormat('d M Y') }} – {{ \Illuminate\Support\Carbon::parse($period['end_date'])->locale('id')->translatedFormat('d M Y') }} · {{ $period['quantity'] }} unit
                                 <i data-lucide="x" class="size-3.5 shrink-0" aria-hidden="true"></i>
                             </a>
@@ -166,12 +174,12 @@
                     <x-item-card :item="$item" :period="$period" data-reveal class="marketplace-reveal" style="--reveal-delay: {{ min($loop->index * 40, 200) }}ms" />
                     @endforeach
                 </div>
-                <div class="mt-8">{{ $items->links() }}</div>
             @elseif($catalogHasItems)
-                <x-empty-state :show-mark="false" title="Barang tidak ditemukan." description="Sesuaikan kata pencarian atau filter yang digunakan." action-label="Reset Filter" :action-url="route('browse')" />
+                <x-empty-state :show-mark="false" title="Barang tidak ditemukan." description="Sesuaikan kata pencarian atau filter yang digunakan." action-label="Reset Filter" :action-url="route('browse', $pageSizeQuery)" />
             @else
                 <x-empty-state :show-mark="false" title="Belum ada barang yang tersedia." description="Barang yang diterbitkan oleh pemilik akan tampil di katalog." action-label="Sewakan Barang" :action-url="route('rent-out')" />
             @endif
         </div>
+        <x-list-pagination :paginator="$items" class="mt-8" />
     </section>
 @endsection

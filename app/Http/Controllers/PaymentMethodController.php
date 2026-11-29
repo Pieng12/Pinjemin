@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePaymentMethodRequest;
+use App\ListPageSize;
 use App\Models\User;
 use App\Models\UserPaymentMethod;
 use App\PaymentMethodType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,14 +20,14 @@ use Throwable;
 
 class PaymentMethodController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', UserPaymentMethod::class);
 
         return view('payment-methods.index', [
-            'methods' => $this->methods(request()->user())->get(),
-            'activeMethodsCount' => $this->methods(request()->user())->where('is_active', true)->count(),
-            'platform' => request()->routeIs('admin.payment-methods.*'),
+            'methods' => $this->methods($request->user())->paginate(ListPageSize::resolve($request))->withQueryString(),
+            'activeMethodsCount' => $this->methods($request->user())->where('is_active', true)->count(),
+            'platform' => $request->routeIs('admin.payment-methods.*'),
             'types' => PaymentMethodType::options(),
         ]);
     }

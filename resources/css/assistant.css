@@ -1,8 +1,17 @@
+:root {
+    --assistant-launcher-width: 72px;
+    --assistant-launcher-right: max(24px, env(safe-area-inset-right, 0px));
+}
+
+body:has([data-assistant]) [data-list-pagination] {
+    padding-inline-end: calc(var(--assistant-launcher-right) + var(--assistant-launcher-width) + 12px);
+}
+
 .pinjemin-assistant [hidden] { display: none !important; }
-.assistant-launch-area { position: fixed; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 35; }
+.assistant-launch-area { position: fixed; right: var(--assistant-launcher-right); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 35; }
 .assistant-launcher { position: relative; display: flex; min-width: 72px; min-height: 72px; align-items: center; justify-content: center; border: 0; border-radius: 8px; cursor: pointer; background: transparent; transition: filter 180ms; }
 .assistant-launcher:hover { filter: drop-shadow(0 3px 5px rgb(0 95 115 / 22%)); }
-.assistant-launcher img { width: 72px; height: 97px; object-fit: contain; filter: drop-shadow(0 3px 3px rgb(6 44 55 / 15%)); }
+.assistant-launcher img { width: var(--assistant-launcher-width); height: 97px; object-fit: contain; filter: drop-shadow(0 3px 3px rgb(6 44 55 / 15%)); }
 .assistant-launcher-label { position: absolute; bottom: -4px; padding: 2px 8px; border: 1px solid #d9eee8; border-radius: 6px; background: #fff; color: #005f73; font-size: 11px; font-weight: 600; line-height: 18px; }
 .assistant-launcher.has-image-error { min-height: 60px; background: #005f73; }
 .assistant-launcher.has-image-error .assistant-launcher-label { position: static; font-size: 13px; }
@@ -82,9 +91,13 @@
 @keyframes assistant-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes assistant-wave { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-6px) rotate(-3deg); } 65% { transform: translateY(-3px) rotate(3deg); } }
 @media (max-width: 639px) {
-    .assistant-launch-area { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    :root {
+        --assistant-launcher-width: 60px;
+        --assistant-launcher-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    .assistant-launch-area { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
     .assistant-launcher { min-width: 60px; min-height: 60px; }
-    .assistant-launcher img { width: 60px; height: 81px; }
+    .assistant-launcher img { height: 81px; }
     .assistant-greeting { right: 68px; bottom: 16px; }
     .assistant-dialog { inset: calc(var(--assistant-viewport-top, 0px) + 12px) 12px auto; width: calc(100vw - 24px); max-width: none; height: calc(var(--assistant-viewport-height, 100dvh) - 24px - env(safe-area-inset-bottom, 0px)); }
     .assistant-header { padding: 8px 12px; }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\BookingStatus;
 use App\Http\Requests\StoreBookingRequest;
 use App\ItemStatus;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Models\Item;
 use App\Services\AvailabilityService;
@@ -85,7 +86,7 @@ class BookingController extends Controller
             })
             ->latest()
             ->orderByDesc('id')
-            ->paginate(10)
+            ->paginate(ListPageSize::resolve($request))
             ->withQueryString();
 
         return view('bookings.index', [

@@ -15,6 +15,10 @@
             <x-button :href="route('my-items.edit', $item)">Edit Barang</x-button>
         </x-owner-heading>
 
+        @if($promoClaimedAt)
+            <p class="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-4 text-sm leading-6 text-brand-800"><strong>Barang ini mendapatkan slot promo pemilik.</strong> Pengembalian komisi sewa pertama hingga Rp10.000 berlaku jika pembayaran dibuka sebelum {{ $promoClaimedAt->addDays(\App\Services\LaunchPromo::OwnerRedemptionDays)->timezone(\App\Models\Booking::RentalTimezone)->format('d/m/Y H:i') }} WIB. Konfirmasikan izin penggunaan foto melalui Instagram Pinjemin untuk menerima bonus Story.</p>
+        @endif
+
         <div class="mt-6 grid items-start gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <div class="space-y-4">
                 <x-item-image :item="$item" class="owner-detail-photo" />

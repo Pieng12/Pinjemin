@@ -4,15 +4,9 @@
 
 @section('content')
     <section class="page-shell">
-        <x-breadcrumb :items="[
-            'Administrator' => route('admin.dashboard'),
-            'Barang' => null,
-        ]" />
-
-        <div class="page-header mt-6">
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Moderasi katalog</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-950">Barang</h1>
+                <h1 class="admin-page-title">Barang</h1>
                 <p class="mt-2 text-zinc-600">Daftar barang dari seluruh pengguna Pinjemin.</p>
             </div>
         </div>
@@ -27,15 +21,15 @@
         <x-list-results :results="$items" :total-count="$totalCount" :filters="$filters" :selects="$filterSelects" :action="route('admin.items.index')" empty-title="Belum ada barang" empty-description="Barang dari pengguna akan tampil di sini." />
 
         @if ($items->isNotEmpty())
-            <div class="@container mt-8 table-shell">
-                <div class="hidden overflow-x-auto @min-[62rem]:block">
+            <div class="@container mt-4 table-shell">
+                <div class="hidden overflow-x-auto @min-[56rem]:block">
                     <table class="min-w-full divide-y divide-zinc-200 text-sm">
                         <thead class="table-head">
                             <tr>
                                 <th class="px-4 py-3">Barang</th>
                                 <th class="px-4 py-3">Pemilik</th>
                                 <th class="px-4 py-3">Kategori</th>
-                                <th class="px-4 py-3">Harga</th>
+                                <th class="px-4 py-3 text-right">Harga / hari</th>
                                 <th class="min-w-44 px-4 py-3 text-center">Status</th>
                                 <th class="px-4 py-3">Dibuat</th>
                                 <th class="px-4 py-3 text-right">Aksi</th>
@@ -52,7 +46,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-zinc-600">{{ $item->user->name }}</td>
                                     <td class="px-4 py-3 text-zinc-600">{{ $item->category->name }}</td>
-                                    <td class="px-4 py-3"><x-price :amount="$item->daily_price" suffix="" /></td>
+                                    <td class="px-4 py-3 text-right tabular-nums"><x-price :amount="$item->daily_price" suffix="" /></td>
                                     <td class="px-4 py-3 text-center"><x-status-badge :item="$item" /></td>
                                     <td class="px-4 py-3 text-zinc-600">{{ $item->created_at->format('d M Y') }}</td>
                                     <td class="px-4 py-3">
@@ -79,7 +73,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="divide-y divide-zinc-200 @min-[62rem]:hidden">
+                <div class="divide-y divide-zinc-200 @min-[56rem]:hidden">
                     @foreach ($items as $item)
                         <article class="space-y-4 p-4">
                             <div class="flex items-start gap-3">
@@ -111,6 +105,6 @@
             </div>
         @endif
 
-        <div class="mt-6">{{ $items->links() }}</div>
+        <x-list-pagination :paginator="$items" class="mt-6" />
     </section>
 @endsection

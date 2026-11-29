@@ -1,24 +1,29 @@
-@extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.app')
+@extends($adminReview ? 'layouts.admin' : 'layouts.app')
 @section('title', 'Pengajuan Identitas - Pinjemin')
 @section('content')
-<section class="page-shell max-w-4xl">
+<section @class(['page-shell' => $adminReview, 'account-shell' => ! $adminReview])>
+    @unless($adminReview)
+        <x-account-navigation />
+    @endunless
     <div class="page-header">
         <div>
-            <p class="eyebrow">Data privat</p>
-            <h1 class="mt-2 text-3xl font-semibold">Pengajuan Identitas #{{ $verification->id }}</h1>
+            <h1 class="admin-page-title">Pengajuan Identitas #{{ $verification->id }}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <p class="text-zinc-600">{{ $verification->user->name }}</p>
                 <span class="badge bg-brand-50 text-brand-800">{{ $verification->statusLabel() }}</span>
             </div>
         </div>
-        <x-button :href="route(auth()->user()->isAdmin() ? 'admin.identity.index' : 'identity.index')" variant="outline">Kembali</x-button>
+        <x-button :href="route($adminReview ? 'admin.identity.index' : 'identity.index')" variant="outline">Kembali ke Daftar</x-button>
     </div>
-    <div class="card mt-6 p-5">
+    <div class="account-columns mt-6">
+    <div class="min-w-0 space-y-5">
+    <section class="admin-surface p-5" aria-labelledby="identity-summary-title">
+        <h2 id="identity-summary-title" class="mb-4 text-lg font-semibold">Informasi Pengajuan</h2>
         <dl class="grid gap-4 text-sm sm:grid-cols-2"><div><dt class="text-zinc-500">Dokumen</dt><dd>{{ strtoupper($verification->document_type) }}</dd></div><div><dt class="text-zinc-500">Nama sesuai dokumen</dt><dd>{{ $verification->legal_name ?? 'Dihapus sesuai retensi' }}</dd></div><div><dt class="text-zinc-500">Nomor identitas</dt><dd>{{ $verification->document_number ? '••••'.substr($verification->document_number, -4) : 'Dihapus sesuai retensi' }}</dd></div><div><dt class="text-zinc-500">Berlaku sampai</dt><dd>{{ $verification->verified_until ? $verification->verified_until->copy()->timezone(\App\Models\Booking::RentalTimezone)->format('d M Y H:i').' WIB' : ($verification->status === 'pending' ? 'Menunggu keputusan administrator' : 'Belum ada masa berlaku verifikasi') }}</dd></div></dl>
         @if($verification->review_note)<p class="mt-4 rounded-md bg-zinc-50 p-3 text-sm"><strong>Catatan keputusan:</strong> {{ $verification->review_note }}</p>@endif
-        @if($verification->document_path)<a href="{{ route('identity.document', $verification) }}" target="_blank" rel="noopener" class="mt-5 block"><img src="{{ route('identity.document', $verification) }}" alt="Dokumen identitas privat" class="max-h-[32rem] w-full rounded-md border border-zinc-200 bg-white object-contain p-2"></a>@else<p class="mt-5 text-sm text-zinc-500">Gambar identitas sudah dihapus sesuai masa penyimpanan.</p>@endif
         @if($verification->hold_reason)<p class="mt-4 rounded-md bg-amber-50 p-3 text-sm">Penundaan penghapusan: {{ $verification->hold_reason }} · Tinjau {{ $verification->hold_review_at?->copy()->timezone(\App\Models\Booking::RentalTimezone)->format('d M Y') }}.</p>@endif
-    </div>
+    </section>
+    @if($adminReview)
     @can('update', $verification)
         @php
             $identityPageErrors = $errors;
@@ -31,6 +36,7 @@
             $errors = $identityPageErrors;
         @endphp
     @endcan
+    @endif
     @can('withdraw', $verification)
         @php
             $identityPageErrors = $errors;
@@ -43,6 +49,18 @@
             $errors = $identityPageErrors;
         @endphp
     @endcan
-    <details class="mt-6"><summary class="cursor-pointer text-sm font-semibold">Riwayat keputusan dan akses administrator</summary><ol class="mt-3 grid gap-2 text-sm text-zinc-600">@foreach($events as $event)<li>{{ $event->action }} · {{ \Illuminate\Support\Carbon::parse($event->created_at)->timezone(\App\Models\Booking::RentalTimezone)->format('d M Y H:i') }} WIB @if($event->note)<p>{{ $event->note }}</p>@endif</li>@endforeach</ol></details>
+    </div>
+    <section class="admin-surface p-5" aria-labelledby="identity-document-title">
+        <h2 id="identity-document-title" class="text-lg font-semibold">Dokumen Privat</h2>
+        @if($verification->document_path)
+            <a href="{{ route('identity.document', $verification) }}" target="_blank" rel="noopener" class="mt-4 block">
+                <img src="{{ route('identity.document', $verification) }}" alt="Lihat dokumen identitas dalam ukuran penuh" class="max-h-[32rem] w-full rounded-md border border-zinc-200 bg-white object-contain p-2">
+            </a>
+        @else
+            <p class="mt-3 text-sm text-zinc-600">Gambar identitas sudah dihapus sesuai masa penyimpanan.</p>
+        @endif
+    </section>
+    </div>
+    <details class="mt-6 border-t border-zinc-200 py-4"><summary class="cursor-pointer text-sm font-semibold">Riwayat keputusan dan akses administrator</summary><ol class="mt-3 grid gap-2 text-sm text-zinc-600">@foreach($events as $event)<li>{{ $event->action }} · {{ \Illuminate\Support\Carbon::parse($event->created_at)->timezone(\App\Models\Booking::RentalTimezone)->format('d M Y H:i') }} WIB @if($event->note)<p class="wrap-anywhere">{{ $event->note }}</p>@endif</li>@endforeach</ol></details>
 </section>
 @endsection

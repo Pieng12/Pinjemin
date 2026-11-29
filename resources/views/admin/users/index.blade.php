@@ -4,15 +4,9 @@
 
 @section('content')
     <section class="page-shell">
-        <x-breadcrumb :items="[
-            'Administrator' => route('admin.dashboard'),
-            'Pengguna' => null,
-        ]" />
-
-        <div class="page-header mt-6">
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Akun platform</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-950">Pengguna</h1>
+                <h1 class="admin-page-title">Pengguna</h1>
                 <p class="mt-2 text-zinc-600">Daftar akun pengguna Pinjemin.</p>
             </div>
         </div>
@@ -24,7 +18,7 @@
         <x-list-results :results="$users" :total-count="$totalCount" :filters="$filters" :selects="$filterSelects" :action="route('admin.users.index')" empty-title="Belum ada pengguna" empty-description="Akun pengguna akan tampil di sini." />
 
         @if ($users->isNotEmpty())
-            <div class="mt-8 table-shell">
+            <div class="mt-4 table-shell">
                 <div class="hidden overflow-x-auto lg:block">
                     <table class="min-w-full divide-y divide-zinc-200 text-sm">
                         <thead class="table-head">
@@ -66,6 +60,6 @@
             </div>
         @endif
 
-        <div class="mt-6">{{ $users->links() }}</div>
+        <x-list-pagination :paginator="$users" class="mt-6" />
     </section>
 @endsection

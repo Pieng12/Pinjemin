@@ -34,11 +34,16 @@
             </div>
             <p class="owner-sidebar-caption">Ruang kerja {{ strtolower($workspaceLabel) }}</p>
             <nav class="owner-sidebar-nav" aria-label="Navigasi {{ strtolower($workspaceLabel) }}">
-                @foreach ($workspaceNavigation as [$routeName, $label, $icon, $active])
-                    <a href="{{ route($routeName) }}" data-workspace-route="{{ $routeName }}" class="owner-nav-link {{ $active ? 'is-active' : '' }} {{ $routeName === 'my-items.create' ? 'owner-nav-create' : '' }}" aria-label="{{ $label }}" title="{{ $label }}" @if ($active) aria-current="page" @endif>
-                        <i data-lucide="{{ $icon }}" class="h-5 w-5 shrink-0" aria-hidden="true"></i>
-                        <span class="owner-nav-label">{{ $label }}</span>
-                    </a>
+                @foreach ($workspaceNavigationGroups ?? ['' => $workspaceNavigation] as $group => $links)
+                    @if ($group !== '')
+                        <p class="workspace-nav-group">{{ $group }}</p>
+                    @endif
+                    @foreach ($links as [$routeName, $label, $icon, $active])
+                        <a href="{{ route($routeName) }}" data-workspace-route="{{ $routeName }}" class="owner-nav-link {{ $active ? 'is-active' : '' }} {{ $routeName === 'my-items.create' ? 'owner-nav-create' : '' }}" aria-label="{{ $label }}" title="{{ $label }}" @if ($active) aria-current="page" @endif>
+                            <i data-lucide="{{ $icon }}" class="h-5 w-5 shrink-0" aria-hidden="true"></i>
+                            <span class="owner-nav-label">{{ $label }}</span>
+                        </a>
+                    @endforeach
                 @endforeach
             </nav>
             <div class="owner-sidebar-footer">

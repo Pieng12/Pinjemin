@@ -1,15 +1,14 @@
 @extends($platform ? 'layouts.admin' : 'layouts.owner')
 
-@section('title', 'Metode Pembayaran - Pinjemin')
+@section('title', $platform ? 'Rekening Penerimaan Pinjemin' : 'Metode Pembayaran - Pinjemin')
 
 @section('content')
-    <section class="page-shell max-w-6xl">
+    <section class="page-shell">
         @if ($platform)
             <div class="page-header">
                 <div>
-                    <p class="eyebrow">Pembayaran manual</p>
-                    <h1 class="mt-2 text-3xl font-semibold text-zinc-950">Rekening Penerimaan Pinjemin</h1>
-                    <p class="mt-2 max-w-2xl text-zinc-600">Penyewa membayar ke tujuan ini. Semua administrator mengelola daftar yang sama; perubahan tidak mengubah instruksi pemesanan lama.</p>
+                    <h1 class="admin-page-title">Rekening Penerimaan Pinjemin</h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">Kelola rekening dan metode pembayaran yang ditampilkan kepada penyewa.</p>
                 </div>
                 <div class="grid gap-3"><p class="text-sm font-semibold text-zinc-600">{{ $activeMethodsCount }} / 10 metode aktif</p><x-button href="#tambah-metode">Tambah Metode</x-button></div>
             </div>
@@ -22,9 +21,12 @@
         @endif
 
         @if ($methods->isNotEmpty())
-        <div class="mt-4 grid items-start gap-4 xl:grid-cols-2">
+        @if($platform)
+            <h2 class="mt-6 text-lg font-semibold">Metode Tersimpan</h2>
+        @endif
+        <div @class(['mt-5', 'admin-surface divide-y divide-zinc-200' => $platform, 'grid items-start gap-4' => ! $platform, 'xl:grid-cols-2' => ! $platform && $methods->count() > 1])>
             @foreach($methods as $method)
-                <article class="card card-pad">
+                <article @class(['p-5 sm:p-6' => $platform, 'card card-pad' => ! $platform])>
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
@@ -55,9 +57,16 @@
                 </article>
             @endforeach
         </div>
+        @elseif ($methods->total() > 0)
+            <p class="mt-5 text-sm text-zinc-600">
+                Halaman ini kosong. <a href="{{ $methods->url(1) }}" class="font-semibold text-brand-700 underline">Kembali ke halaman pertama</a>.
+            </p>
+        @elseif ($platform)
+            <p class="admin-surface mt-5 p-5 text-sm text-zinc-600">Belum ada metode pembayaran. Tambahkan rekening, dompet digital, atau QRIS untuk menerima pembayaran.</p>
         @endif
+        <x-list-pagination :paginator="$methods" class="mt-4" />
 
-        <div id="tambah-metode" class="card card-pad mt-6 max-w-3xl scroll-mt-24" tabindex="-1">
+        <div id="tambah-metode" @class(['mt-6 scroll-mt-24', 'admin-surface max-w-3xl p-5 sm:p-6' => $platform, 'card card-pad' => ! $platform]) tabindex="-1">
             <h2 class="text-lg font-semibold text-zinc-950">Tambah Metode</h2>
             <form id="method-new" data-form-id="method-new" data-error-bag="method-new" data-has-qris="false" method="POST" action="{{ route(($platform ? 'admin.' : '').'payment-methods.store') }}" enctype="multipart/form-data" class="mt-5 grid gap-4" data-payment-method-form data-private-image-upload>
                 @csrf

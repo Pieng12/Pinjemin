@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
-    public function __construct(private AvailabilityService $availability) {}
+    public function __construct(private AvailabilityService $availability, private LaunchPromo $promo) {}
 
     /** @param array<int, string> $copiedPaths */
     public function beginPayment(Booking $booking, array &$copiedPaths): void
@@ -36,10 +36,16 @@ class PaymentService
             }
             $rate = (float) ($booking->fulfillment_snapshot['commission_rate'] ?? 5);
             $commission = round((float) $booking->subtotal * $rate / 100, 2);
+            $gross = (float) $booking->total_amount;
+            $promo = $this->promo->reserve($booking, $commission);
+            $netCommission = round($commission - $promo['commission_return'], 2);
+            $booking->promo_discount = $promo['discount'];
+            $booking->total_amount = round($gross - $promo['discount'], 2);
             $booking->payout()->create([
                 'status' => 'pending', 'commission_rate' => $rate,
-                'commission_amount' => $commission,
-                'amount' => round((float) $booking->total_amount - $commission, 2),
+                'commission_amount' => $netCommission,
+                'promo_commission_return' => $promo['commission_return'],
+                'amount' => round($gross - $netCommission, 2),
                 'destination_snapshot' => $destination->snapshot(),
                 'events' => [],
             ]);
@@ -107,6 +113,7 @@ class PaymentService
             if ($booking->paymentHasExpired()) {
                 $booking->update(['status' => BookingStatus::Expired, 'expired_at' => now()]);
                 $booking->payout()->update(['status' => 'cancelled']);
+                $this->promo->release($booking);
                 $expired = true;
 
                 return null;
@@ -211,6 +218,7 @@ class PaymentService
             } elseif ($booking->payment_due_at?->lte(now())) {
                 $booking->update(['status' => BookingStatus::Expired, 'expired_at' => now()]);
                 $booking->payout()->update(['status' => 'cancelled']);
+                $this->promo->release($booking);
             } else {
                 $booking->update(['status' => BookingStatus::AwaitingPayment]);
             }
@@ -291,15 +299,18 @@ class PaymentService
 
     public function expireAwaitingPayments(): int
     {
-        $expired = Booking::query()
-            ->where('status', BookingStatus::AwaitingPayment->value)
-            ->where('payment_due_at', '<=', now())
-            ->whereDoesntHave('payments', fn ($query) => $query->where('status', BookingPaymentStatus::Verified->value))
-            ->update(['status' => BookingStatus::Expired->value, 'expired_at' => now()]);
-        BookingPayout::query()->where('status', 'pending')
-            ->whereHas('booking', fn (Builder $query) => $query->where('status', BookingStatus::Expired))->update(['status' => 'cancelled']);
+        return DB::transaction(function (): int {
+            $expired = Booking::query()
+                ->where('status', BookingStatus::AwaitingPayment->value)
+                ->where('payment_due_at', '<=', now())
+                ->whereDoesntHave('payments', fn ($query) => $query->where('status', BookingPaymentStatus::Verified->value))
+                ->update(['status' => BookingStatus::Expired->value, 'expired_at' => now()]);
+            BookingPayout::query()->where('status', 'pending')
+                ->whereHas('booking', fn (Builder $query) => $query->where('status', BookingStatus::Expired))->update(['status' => 'cancelled']);
+            $this->promo->releaseExpired();
 
-        return $expired;
+            return $expired;
+        }, attempts: 3);
     }
 
     private function validatePlan(Booking $booking, PaymentPlan $plan): void
@@ -356,6 +367,7 @@ class PaymentService
             'subtotal' => $booking->subtotal,
             'deposit_amount' => $booking->deposit_amount,
             'delivery_fee' => $booking->delivery_fee,
+            'promo_discount' => $booking->promo_discount,
             'total_amount' => $booking->total_amount,
             'fulfillment_method' => $booking->fulfillment_method,
             'accepted_at' => now()->toIso8601String(),

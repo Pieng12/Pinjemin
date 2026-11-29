@@ -6,15 +6,20 @@
                 $payout = $booking->payout;
                 $rate = $booking->fulfillment_snapshot['commission_rate'] ?? $payout?->commission_rate ?? 5;
                 $fee = $payout?->commission_amount ?? round((float) $booking->subtotal * (float) $rate / 100, 2);
+                $commissionReturn = (float) ($payout?->promo_commission_return ?? 0);
+                $gross = (float) $booking->total_amount + (float) $booking->promo_discount;
                 $destination = $payout?->destination_snapshot ?? [];
                 $accountNumber = $destination['account_identifier'] ?? null;
             @endphp
             <p class="mt-2 text-sm leading-6 text-zinc-600">Komisi {{ $rate }}% dari biaya sewa, di luar biaya pengiriman. DP bagian dari total. Transfer manual setelah pengembalian terkonfirmasi dan masalah selesai; target maksimal 1×24 jam. Pemilik membiayai biaya pengiriman lebih dahulu, lalu menerima penggantiannya bersama pencairan.</p>
             <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                <div><dt class="text-zinc-500">Total pemesanan</dt><dd class="mt-1 font-semibold"><x-price :amount="$booking->total_amount" suffix="" /></dd></div>
-                <div><dt class="text-zinc-500">{{ $payout?->status === 'cancelled' ? 'Komisi dibatalkan' : 'Komisi platform' }}</dt><dd class="mt-1 font-semibold"><x-price :amount="$payout?->status === 'cancelled' ? 0 : $fee" suffix="" /></dd></div>
-                <div><dt class="text-zinc-500">Hak bersih pemilik</dt><dd class="mt-1 font-semibold text-brand"><x-price :amount="$payout?->status === 'cancelled' ? 0 : ($payout?->amount ?? (float)$booking->total_amount - $fee)" suffix="" /></dd></div>
+                <div><dt class="text-zinc-500">Dasar pencairan</dt><dd class="mt-1 font-semibold"><x-price :amount="$gross" suffix="" /></dd></div>
+                <div><dt class="text-zinc-500">{{ $payout?->status === 'cancelled' ? 'Komisi dibatalkan' : ($commissionReturn > 0 ? 'Komisi setelah promo' : 'Komisi platform') }}</dt><dd class="mt-1 font-semibold"><x-price :amount="$payout?->status === 'cancelled' ? 0 : $fee" suffix="" /></dd></div>
+                <div><dt class="text-zinc-500">Hak bersih pemilik</dt><dd class="mt-1 font-semibold text-brand"><x-price :amount="$payout?->status === 'cancelled' ? 0 : ($payout?->amount ?? $gross - $fee)" suffix="" /></dd></div>
             </dl>
+            @if($commissionReturn > 0 && $payout->status !== 'cancelled')
+                <p class="mt-3 text-sm text-brand-800">Pengembalian komisi promo sebesar <strong><x-price :amount="$commissionReturn" suffix="" /></strong> diperhitungkan dalam pencairan setelah penyewaan selesai.</p>
+            @endif
             @if($payout)
                 <div class="mt-4 rounded-md bg-zinc-50 p-4 text-sm">
                     <p class="font-semibold">Tujuan pencairan saat pemesanan diterima</p>

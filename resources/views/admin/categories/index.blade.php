@@ -4,16 +4,10 @@
 
 @section('content')
     <section class="page-shell">
-        <x-breadcrumb :items="[
-            'Administrator' => route('admin.dashboard'),
-            'Kategori' => null,
-        ]" />
-
-        <div class="page-header mt-6">
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Master data</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-950">Kategori</h1>
-                <p class="mt-2 text-zinc-600">Master kategori barang Pinjemin.</p>
+                <h1 class="admin-page-title">Kategori</h1>
+                <p class="mt-2 text-zinc-600">Atur pengelompokan barang yang ditampilkan di marketplace.</p>
             </div>
             <x-button href="{{ route('admin.categories.create') }}">Tambah kategori</x-button>
         </div>
@@ -25,7 +19,7 @@
         <x-list-results :results="$categories" :total-count="$totalCount" :filters="$filters" :selects="$filterSelects" :action="route('admin.categories.index')" empty-title="Belum ada kategori" empty-description="Kategori barang akan tampil di sini setelah dibuat." />
 
         @if ($categories->isNotEmpty())
-            <div class="mt-8 table-shell">
+            <div class="mt-4 table-shell">
                 <div class="hidden overflow-x-auto lg:block">
                     <table class="min-w-full divide-y divide-zinc-200 text-sm">
                         <thead class="table-head">
@@ -98,6 +92,6 @@
             </div>
         @endif
 
-        <div class="mt-6">{{ $categories->links() }}</div>
+        <x-list-pagination :paginator="$categories" class="mt-6" />
     </section>
 @endsection

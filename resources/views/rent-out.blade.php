@@ -6,6 +6,10 @@
 
 @section('content')
     <section class="page-shell rent-out-page">
+        @if($promoRunning)
+            <p class="mb-5 rounded-lg border border-brand-100 bg-brand-50 p-4 text-sm leading-6 text-brand-800"><strong>Promo 10 pemilik pertama</strong> yang menerbitkan barang baru. Dapatkan pengembalian komisi sewa pertama hingga Rp10.000 dan satu promosi barang di Instagram Story. Pemesanan harus masuk tahap pembayaran dalam 30 hari sejak barang terbit.</p>
+        @endif
+
         @auth
             <div class="page-header marketplace-reveal" data-reveal>
                 <div>
@@ -42,10 +46,10 @@
                             </article>
                         @endforeach
                     </div>
-                    <div class="mt-8">{{ $ownedItems->links() }}</div>
                 @else
                     <x-empty-state :show-mark="false" title="Belum ada barang yang Anda sewakan." description="Tambahkan foto dan informasi barang pertama Anda untuk mulai menyewakan." action-label="Tambah Barang" :action-url="route('my-items.create')" />
                 @endif
+                <x-list-pagination :paginator="$ownedItems" class="mt-8" />
             </div>
         @else
             <div class="grid gap-8 pb-2 md:grid-cols-2 md:items-center lg:gap-16">

@@ -22,6 +22,7 @@ class BookingService
         private RentalPriceCalculator $calculator,
         private PaymentService $payments,
         private IdentityVerificationService $identities,
+        private LaunchPromo $promo,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -151,6 +152,7 @@ class BookingService
             ]);
             if ($booking->collectsViaPlatform()) {
                 $booking->payout()->update(['status' => 'cancelled']);
+                $this->promo->release($booking);
             }
             foreach ($booking->conditionSessions()->lockForUpdate()->get() as $session) {
                 $session->update(['status' => 'cancelled', 'closed_at' => now(), 'events' => [...($session->events ?? []),
@@ -214,6 +216,7 @@ class BookingService
                 if ($booking->quoteHasExpired() || $booking->paymentHasExpired()) {
                     $booking->update(['status' => BookingStatus::Expired, 'expired_at' => now()]);
                     $booking->payout()->update(['status' => 'cancelled']);
+                    $this->promo->release($booking);
                 } else {
                     $operation($booking, $copiedPaths);
                 }

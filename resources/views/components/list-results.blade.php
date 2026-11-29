@@ -25,7 +25,7 @@
         @if ($totalCount === 0)
             <x-empty-state :title="$emptyTitle" :description="$emptyDescription" :action-label="$emptyActionLabel" :action-url="$emptyActionUrl" :show-mark="! $noun" />
         @elseif ($results->total() === 0)
-            <x-empty-state title="Tidak ada hasil yang cocok" description="Ubah kata pencarian atau filter." action-label="Reset filter" :action-url="$action" :show-mark="! $noun" />
+            <x-empty-state title="Tidak ada hasil yang cocok" description="Ubah kata pencarian atau filter." action-label="Reset filter" :action-url="url()->query($action, \App\ListPageSize::query($results->perPage()))" :show-mark="! $noun" />
         @else
             <x-empty-state title="Halaman ini tidak berisi hasil" description="Kembali ke halaman pertama untuk melihat hasil pencarian." action-label="Halaman pertama" :action-url="request()->fullUrlWithoutQuery('page')" :show-mark="! $noun" />
         @endif

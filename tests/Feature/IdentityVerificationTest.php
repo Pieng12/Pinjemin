@@ -64,6 +64,26 @@ class IdentityVerificationTest extends TestCase
         $this->assertDatabaseCount('identity_verifications', 0);
     }
 
+    public function test_admin_personal_identity_and_moderation_use_the_appropriate_layout(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $identity = IdentityVerification::factory()->for($admin)->create();
+        $otherIdentity = IdentityVerification::factory()->create();
+        $this->actingAs($admin);
+
+        $accountUrl = route('identity.show', ['verification' => $identity, 'view' => 'account']);
+        $this->get(route('identity.index'))->assertOk()->assertSee($accountUrl);
+        $this->get($accountUrl)->assertOk()
+            ->assertSee('aria-label="Pengaturan akun"', false)
+            ->assertDontSee('data-workspace-role="admin"', false)
+            ->assertDontSee('id="identity-review"', false);
+        $this->get(route('identity.show', $identity))->assertOk()
+            ->assertSee('data-workspace-role="admin"', false)
+            ->assertSee('id="identity-review"', false);
+        $this->get(route('identity.show', ['verification' => $otherIdentity, 'view' => 'account']))->assertOk()
+            ->assertSee('data-workspace-role="admin"', false);
+    }
+
     public function test_sim_verification_expires_at_document_expiry_if_sooner(): void
     {
         $user = User::factory()->create();

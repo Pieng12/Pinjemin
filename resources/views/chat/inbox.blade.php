@@ -9,7 +9,7 @@
             $time = $entry->latestMessage?->created_at->copy()->timezone('Asia/Jakarta');
         @endphp
         <li>
-            <a href="{{ route('chat.show', ['conversation' => $entry, 'page' => $conversations->currentPage() > 1 ? $conversations->currentPage() : null, 'q' => $inboxSearch !== '' ? $inboxSearch : null]) }}" class="flex min-w-0 items-center gap-3 border-s-2 px-4 py-3 hover:bg-brand-50 {{ $active ? 'border-brand-700 bg-brand-50' : 'border-transparent' }}" @if($active) aria-current="page" @endif>
+            <a href="{{ route('chat.show', ['conversation' => $entry, 'page' => $conversations->currentPage() > 1 ? $conversations->currentPage() : null, 'q' => $inboxSearch !== '' ? $inboxSearch : null] + \App\ListPageSize::query($conversations->perPage())) }}" class="flex min-w-0 items-center gap-3 border-s-2 px-4 py-3 hover:bg-brand-50 {{ $active ? 'border-brand-700 bg-brand-50' : 'border-transparent' }}" @if($active) aria-current="page" @endif>
                 <x-user-avatar :user="$other" size="size-11" aria-hidden="true" />
                 <div class="min-w-0 flex-1">
                     <div class="flex min-w-0 items-baseline justify-between gap-2">

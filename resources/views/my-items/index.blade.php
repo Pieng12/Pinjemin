@@ -76,7 +76,7 @@
                     @endforeach
                 </ul>
             </div>
-            <div class="mt-5">{{ $items->links() }}</div>
         @endif
+        <x-list-pagination :paginator="$items" class="mt-5" />
     </section>
 @endsection

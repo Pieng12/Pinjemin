@@ -25,7 +25,7 @@
                 @include('chat.item-context', ['chatItem' => $conversation->item, 'itemName' => $conversation->item_name])
             @endif
             <div class="flex shrink-0 flex-wrap justify-end gap-x-4 px-4 text-xs font-semibold text-brand-700 sm:px-5">
-                @php($threadParams = ['conversation' => $conversation, 'page' => $conversations->currentPage() > 1 ? $conversations->currentPage() : null, 'q' => $inboxSearch !== '' ? $inboxSearch : null])
+                @php($threadParams = ['conversation' => $conversation, 'page' => $conversations->currentPage() > 1 ? $conversations->currentPage() : null, 'q' => $inboxSearch !== '' ? $inboxSearch : null] + \App\ListPageSize::query($conversations->perPage()))
                 @if($older)<a class="inline-flex min-h-9 items-center hover:underline" href="{{ route('chat.show', $threadParams + ['before' => $messages->first()->id]) }}">Lihat Pesan Lama</a>@endif
                 <a class="inline-flex min-h-9 items-center hover:underline" href="{{ route('chat.show', $threadParams) }}">{{ $before ? 'Lihat Pesan Terbaru' : 'Muat ulang' }}</a>
             </div>

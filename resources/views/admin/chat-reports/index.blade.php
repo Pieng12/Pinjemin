@@ -2,20 +2,22 @@
 @section('title', 'Laporan Pesan - Pinjemin')
 @section('content')
 <section class="page-shell">
-    <h1 class="text-2xl font-semibold">Laporan Pesan</h1>
-    <nav class="my-5 flex flex-wrap gap-2" aria-label="Status laporan">
-        @foreach(['open' => 'Menunggu Peninjauan', 'resolved' => 'Ditinjau'] as $filter => $label)
-            <a href="{{ route('admin.chat-reports.index', ['status' => $filter]) }}" class="btn {{ $status === $filter ? 'btn-primary' : 'btn-outline' }}" @if($status === $filter) aria-current="page" @endif>{{ $label }}</a>
-        @endforeach
-    </nav>
-    <div class="grid gap-4">
+    <h1 class="admin-page-title">Laporan Pesan</h1>
+    <p class="mt-2 text-sm text-zinc-600">Periksa pesan yang dilaporkan dan catat keputusan peninjauan.</p>
+    <x-workspace-tabs class="mt-6" :action="route('admin.chat-reports.index')" parameter="status" :selected="$status" label="Status laporan"
+        :options="['open' => 'Menunggu Peninjauan', 'resolved' => 'Ditinjau']" :query="\App\ListPageSize::query($reports->perPage())" />
+    <div class="admin-surface mt-4 divide-y divide-zinc-200">
         @forelse($reports as $report)
-            <article class="card card-pad">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="min-w-0 break-words font-semibold">{{ $report->message->conversation->item_name }}</h2>
-                    <span class="badge {{ $report->resolved_at ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">{{ $report->resolved_at ? 'Ditinjau' : 'Menunggu Peninjauan' }}</span>
-                </div>
-                <p class="mt-1 break-words text-sm text-zinc-600">{{ \App\Models\ChatReport::Reasons[$report->reason] }} · Dilaporkan oleh {{ $report->reporter->name }} · {{ $report->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</p>
+            @php($hasError = (int) old('report_form') === $report->id && $errors->has('resolution'))
+            <details class="group" @if($hasError) open @endif>
+                <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-brand-50">
+                    <div class="min-w-0 flex-1">
+                        <p class="wrap-anywhere font-semibold">{{ $report->message->conversation->item_name }}</p>
+                        <p class="mt-1 wrap-anywhere text-sm text-zinc-600">{{ \App\Models\ChatReport::Reasons[$report->reason] }} · Dilaporkan oleh {{ $report->reporter->name }} · {{ $report->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</p>
+                    </div>
+                    <span class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700">{{ $report->resolved_at ? 'Lihat Keputusan' : 'Tinjau Laporan' }} <i data-lucide="chevron-down" class="size-4 group-open:rotate-180" aria-hidden="true"></i></span>
+                </summary>
+                <div class="border-t border-zinc-100 px-5 pb-5">
                 <p class="mt-3 break-words text-sm text-zinc-600">Pesan dari {{ $report->message->sender->name }} · {{ $report->message->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</p>
                 @if($report->message->body !== '')<blockquote class="my-3 rounded-lg bg-zinc-100 p-3 text-sm whitespace-pre-wrap wrap-anywhere">{{ $report->message->body }}</blockquote>@endif
                 @if($report->message->attachments)
@@ -36,7 +38,6 @@
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="report_form" value="{{ $report->id }}">
-                        @php($hasError = (int) old('report_form') === $report->id && $errors->has('resolution'))
                         <div>
                             <label for="resolution-{{ $report->id }}" class="field-label">Catatan keputusan</label>
                             <textarea id="resolution-{{ $report->id }}" name="resolution" class="input" rows="3" maxlength="2000" required @if($hasError) aria-invalid="true" aria-describedby="resolution-error-{{ $report->id }}" @endif>{{ (int) old('report_form') === $report->id ? old('resolution') : '' }}</textarea>
@@ -45,11 +46,12 @@
                         <x-button type="submit" class="w-fit">Catat Keputusan</x-button>
                     </form>
                 @endif
-            </article>
+                </div>
+            </details>
         @empty
             <p class="rounded-lg border border-zinc-200 bg-white p-5 text-sm text-zinc-600">{{ $status === 'open' ? 'Tidak ada laporan yang menunggu peninjauan.' : 'Belum ada laporan yang ditinjau.' }}</p>
         @endforelse
     </div>
-    <div class="mt-6">{{ $reports->links() }}</div>
+    <x-list-pagination :paginator="$reports" class="mt-6" />
 </section>
 @endsection

@@ -378,7 +378,7 @@ export function initializeAssistant() {
         if (image.complete && image.naturalWidth === 0) fallback();
     });
     syncLauncher();
-    if (storage.get(greetingKey) !== 'true' && !launcherArea.hidden) {
+    if (storage.get(greetingKey) !== 'true' && !launcherArea.hidden && !document.querySelector('[data-list-pagination] nav')) {
         greeting.hidden = false;
         launcher.classList.add('is-greeting');
         storage.set(greetingKey, 'true');

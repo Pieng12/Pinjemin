@@ -61,6 +61,20 @@ class ItemChatTest extends TestCase
         $this->assertDatabaseCount('chat_conversations', 0);
     }
 
+    public function test_the_inbox_size_is_kept_in_the_refresh_and_conversation_links(): void
+    {
+        $renter = User::factory()->create();
+        $thread = ChatConversation::factory()->for($renter, 'renter')->create();
+        ChatConversation::factory()->for($renter, 'renter')->count(5)->create();
+        $params = ['per_page' => 5, 'page' => 2];
+        $this->actingAs($renter)->get(route('chat.index', $params))
+            ->assertOk()->assertViewHas('conversations', fn ($inbox) => $inbox->perPage() === 5 && $inbox->count() === 1);
+        $html = $this->getJson(route('chat.index', $params))->assertOk()->json('html');
+        $this->assertStringContainsString(e(route('chat.show', ['conversation' => $thread, 'page' => 2, 'per_page' => 5])), $html);
+        $this->get(route('chat.show', ['conversation' => $thread] + $params))
+            ->assertOk()->assertViewHas('conversations', fn ($inbox) => $inbox->perPage() === 5 && $inbox->currentPage() === 2);
+    }
+
     public function test_inbox_search_uses_item_names_and_old_direct_threads_are_read_only(): void
     {
         $item = Item::factory()->for(User::factory()->state(['name' => 'Wira Pribadi Unik']), 'user')->create(['name' => 'Kamera Lipat']);

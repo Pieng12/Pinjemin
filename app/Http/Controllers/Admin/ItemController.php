@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\ItemStatus;
+use App\ListPageSize;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,7 +44,7 @@ class ItemController extends Controller
                 })
                 ->latest()
                 ->orderByDesc('id')
-                ->paginate(15)
+                ->paginate(ListPageSize::resolve($request))
                 ->withQueryString(),
             'totalCount' => Item::query()->count(),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'slug']),

@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "chart.js": "^4.6.2",
         "flatpickr": "^4.6.13",
         "lucide": "^1.46.0"
     }

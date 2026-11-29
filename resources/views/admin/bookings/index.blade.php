@@ -4,15 +4,9 @@
 
 @section('content')
     <section class="page-shell">
-        <x-breadcrumb :items="[
-            'Administrator' => route('admin.dashboard'),
-            'Pemesanan' => null,
-        ]" />
-
-        <div class="page-header mt-6">
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Transaksi platform</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-950">Pemesanan</h1>
+                <h1 class="admin-page-title">Pemesanan</h1>
                 <p class="mt-2 text-zinc-600">Daftar pemesanan dari seluruh pengguna Pinjemin.</p>
             </div>
         </div>
@@ -24,18 +18,15 @@
         <x-list-results :results="$bookings" :total-count="$totalCount" :filters="$filters" :selects="$filterSelects" :action="route('admin.bookings.index')" empty-title="Belum ada pemesanan" empty-description="Pemesanan pengguna akan tampil di sini." />
 
         @if ($bookings->isNotEmpty())
-            <div class="@container mt-8 table-shell">
-                <div class="hidden overflow-x-auto @min-[68rem]:block">
+            <div class="@container mt-4 table-shell">
+                <div class="hidden overflow-x-auto @min-[56rem]:block">
                     <table class="min-w-full divide-y divide-zinc-200 text-sm">
                         <thead class="table-head">
                             <tr>
-                                <th class="px-4 py-3">Kode</th>
-                                <th class="px-4 py-3">Barang</th>
-                                <th class="px-4 py-3">Pemilik</th>
-                                <th class="px-4 py-3">Penyewa</th>
-                                <th class="px-4 py-3">Tanggal</th>
-                                <th class="px-4 py-3">Jumlah</th>
-                                <th class="px-4 py-3">Total</th>
+                                <th class="px-4 py-3">Pemesanan</th>
+                                <th class="px-4 py-3">Penyewa dan pemilik</th>
+                                <th class="px-4 py-3">Periode sewa</th>
+                                <th class="px-4 py-3 text-right">Total</th>
                                 <th class="min-w-44 px-4 py-3 text-center">Status</th>
                                 <th class="px-4 py-3 text-right">Aksi</th>
                             </tr>
@@ -43,21 +34,27 @@
                         <tbody class="divide-y divide-zinc-200">
                             @foreach ($bookings as $booking)
                                 <tr class="table-row">
-                                    <td class="px-4 py-3 font-medium text-zinc-950">{{ $booking->booking_code }}</td>
                                     <td class="px-4 py-3">
                                         <div class="flex items-center gap-3">
                                             <x-item-image :item="$booking->item" class="h-14 max-w-20" />
-                                            <span class="font-medium text-zinc-950">{{ $booking->item->name }}</span>
+                                            <div class="min-w-0">
+                                                <p class="wrap-anywhere font-medium text-zinc-950">{{ $booking->item->name }}</p>
+                                                <p class="mt-1 wrap-anywhere text-xs text-zinc-600">{{ $booking->booking_code }}</p>
+                                            </div>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3 text-zinc-600">{{ $booking->item->user->name }}</td>
-                                    <td class="px-4 py-3 text-zinc-600">{{ $booking->renter->name }}</td>
-                                    <td class="px-4 py-3 text-zinc-600">{{ $booking->start_date->format('d M Y') }} - {{ $booking->end_date->format('d M Y') }}</td>
-                                    <td class="px-4 py-3 text-zinc-600">{{ $booking->quantity }}</td>
                                     <td class="px-4 py-3">
+                                        <p class="wrap-anywhere"><span class="sr-only">Penyewa</span>{{ $booking->renter->name }}</p>
+                                        <p class="mt-1 wrap-anywhere text-xs text-zinc-600">Pemilik {{ $booking->item->user->name }}</p>
+                                    </td>
+                                    <td class="min-w-28 px-4 py-3">
+                                        <p>{{ $booking->start_date->locale('id')->translatedFormat('d M Y') }} – {{ $booking->end_date->locale('id')->translatedFormat('d M Y') }}</p>
+                                        <p class="mt-1 text-xs text-zinc-600">{{ $booking->quantity }} unit</p>
+                                    </td>
+                                    <td class="px-4 py-3 text-right tabular-nums">
                                         <x-price :amount="$booking->total_amount" suffix="" />
                                         @if($booking->accepted_at || $booking->payments->isNotEmpty())
-                                            <p class="mt-1 text-xs text-zinc-500">Terverifikasi <x-price :amount="$booking->verifiedAmount()" suffix="" /> / sisa <x-price :amount="$booking->remainingAmount()" suffix="" /></p>
+                                            <p class="mt-1 text-xs text-zinc-600">Terverifikasi <x-price :amount="$booking->verifiedAmount()" suffix="" /><br>Sisa <x-price :amount="$booking->remainingAmount()" suffix="" /></p>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-center"><x-booking-status-badge :status="$booking->status" :booking="$booking" /></td>
@@ -67,7 +64,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="divide-y divide-zinc-200 @min-[68rem]:hidden">
+                <div class="divide-y divide-zinc-200 @min-[56rem]:hidden">
                     @foreach ($bookings as $booking)
                         <article class="space-y-4 p-4">
                             <div class="flex items-start gap-3">
@@ -95,6 +92,6 @@
             </div>
         @endif
 
-        <div class="mt-6">{{ $bookings->links() }}</div>
+        <x-list-pagination :paginator="$bookings" class="mt-6" />
     </section>
 @endsection

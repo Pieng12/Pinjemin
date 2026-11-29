@@ -59,10 +59,10 @@ class MarketplacePresentationTest extends TestCase
     {
         Item::factory()->count(13)->create(['name' => 'Kamera Sewa', 'city' => 'Medan']);
 
-        $response = $this->get('/jelajahi?q=Kamera&city=Medan&sort=price_asc');
+        $response = $this->get('/jelajahi?q=Kamera&city=Medan&sort=price_asc&per_page=5');
 
-        $this->assertSame(12, $response['items']->count());
-        $response->assertSee('href="'.e(route('browse', ['q' => 'Kamera', 'city' => 'Medan', 'sort' => 'price_asc', 'page' => 2])).'"', false);
+        $this->assertSame(5, $response['items']->count());
+        $response->assertSee('href="'.e(route('browse', ['q' => 'Kamera', 'city' => 'Medan', 'sort' => 'price_asc', 'per_page' => 5, 'page' => 2])).'"', false);
     }
 
     public function test_period_filter_uses_stock_throughout_the_range_before_pagination(): void
@@ -70,7 +70,7 @@ class MarketplacePresentationTest extends TestCase
         $today = now(Booking::RentalTimezone);
         $start = $today->copy()->addDays(2)->toDateString();
         $end = $today->copy()->addDays(3)->toDateString();
-        $items = Item::factory()->count(13)->create(['quantity' => 2, 'daily_price' => 100000]);
+        $items = Item::factory()->count(11)->create(['quantity' => 2, 'daily_price' => 100000]);
         $rotating = $items->first();
         foreach ([$start, $end] as $day) {
             Booking::factory()->for($rotating)->approved()->create(['start_date' => $day, 'end_date' => $day, 'quantity' => 1]);
@@ -88,12 +88,12 @@ class MarketplacePresentationTest extends TestCase
 
         $period = ['start_date' => $start, 'end_date' => $end, 'quantity' => 1];
         $response = $this->get(route('browse', ['sort' => 'price_asc', ...$period]))->assertOk();
-        $this->assertSame(13, $response['items']->total());
-        $this->assertSame(12, $response['items']->count());
+        $this->assertSame(11, $response['items']->total());
+        $this->assertSame(10, $response['items']->count());
         $response->assertSee(route('items.show', ['item' => $expired, ...$period]));
         $second = $this->get(route('browse', ['sort' => 'price_asc', ...$period, 'page' => 2]))->assertOk();
         $this->assertSame([$rotating->id], $second['items']->getCollection()->modelKeys());
-        $this->get(route('browse', [...$period, 'quantity' => 2]))->assertViewHas('items', fn ($results) => $results->total() === 12);
+        $this->get(route('browse', [...$period, 'quantity' => 2]))->assertViewHas('items', fn ($results) => $results->total() === 10);
     }
 
     public function test_invalid_period_reopens_the_catalog_filter_with_its_previous_values(): void
@@ -158,11 +158,11 @@ class MarketplacePresentationTest extends TestCase
     public function test_owner_inventory_remains_paginated_with_its_existing_parameter(): void
     {
         $user = User::factory()->create();
-        Item::factory()->count(7)->for($user)->create();
+        Item::factory()->count(11)->for($user)->create();
 
         $response = $this->actingAs($user)->get('/sewakan-barang');
 
-        $this->assertSame(6, $response['ownedItems']->count());
+        $this->assertSame(10, $response['ownedItems']->count());
         $response->assertSee(route('rent-out', ['barang_page' => 2]));
     }
 

@@ -11,7 +11,7 @@ export function tutorialSteps({ page = '', context = 'guest', marketplaceEnabled
     const lists = [
         step('[role="search"] input[type="search"], input#list-q', 'Cari dalam daftar', 'Ketik nama atau kata kunci yang relevan, lalu pilih Terapkan. Pencarian tetap mengikuti area dan hak akses akun Anda.'),
         step('[role="search"] select', 'Saring hasil', 'Pilih status, kategori, atau peran yang tersedia untuk mempersempit hasil, lalu pilih Terapkan. Reset menghapus penyaringan.'),
-        step('main nav[aria-label="Pagination Navigation"], main nav[aria-label="Pagination"]', 'Halaman berikutnya', 'Gunakan pagination untuk membuka hasil berikutnya. Pencarian dan filter tetap dibawa saat berpindah halaman.'),
+        step('[data-list-pagination] nav', 'Halaman berikutnya', 'Gunakan tombol navigasi untuk berpindah halaman. Pencarian dan filter tetap diterapkan.'),
     ];
     let content = [];
     if (page === 'home') {

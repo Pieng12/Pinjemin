@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\BookingStatus;
+use App\ListPageSize;
 use App\Models\Booking;
 use App\Services\AvailabilityService;
 use App\Services\BookingActionPresenter;
@@ -40,7 +41,7 @@ class IncomingBookingController extends Controller
             })
             ->latest()
             ->orderByDesc('id')
-            ->paginate(10)
+            ->paginate(ListPageSize::resolve($request))
             ->withQueryString();
 
         return view('incoming-bookings.index', [
