@@ -39,6 +39,7 @@ class MyItemController extends Controller
 
         $items = $request->user()->items()
             ->with(['category', 'primaryPhoto'])
+            ->withExists('bookings')
             ->when(($filters['status'] ?? null) === 'active', fn ($query) => $query->marketplace())
             ->when(($filters['status'] ?? null) === 'inactive', function ($query): void {
                 $query->where(fn ($query) => $query->where('is_active', false)->orWhere('status', ItemStatus::Inactive));
@@ -136,7 +137,7 @@ class MyItemController extends Controller
 
         if ($item->bookings()->exists()) {
             return back()->withErrors([
-                'item' => 'Barang yang sudah memiliki pemesanan tidak dapat dihapus. Nonaktifkan barang untuk menutup pemesanan baru.',
+                'item' => 'Barang ini disimpan untuk menjaga riwayat pemesanan, termasuk pemesanan yang dibatalkan.',
             ]);
         }
 

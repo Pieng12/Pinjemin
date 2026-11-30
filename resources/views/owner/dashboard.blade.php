@@ -30,7 +30,7 @@
         <div class="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <div class="card card-pad min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-zinc-950">Pemesanan Terbaru</h2>
+                    <h2 class="text-lg font-semibold text-zinc-950">Riwayat Pemesanan Terbaru</h2>
                     <a href="{{ route('incoming-bookings.index') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Lihat semua</a>
                 </div>
                 <div class="mt-3 grid min-w-0 grid-cols-1 divide-y divide-zinc-200">
@@ -50,7 +50,7 @@
 
             <div class="card card-pad min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-zinc-950">Barang Terbaru</h2>
+                    <h2 class="text-lg font-semibold text-zinc-950">Barang Aktif Terbaru</h2>
                     <a href="{{ route('my-items.index') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Kelola barang</a>
                 </div>
                 <div class="mt-3 grid min-w-0 grid-cols-1 divide-y divide-zinc-200">
@@ -63,7 +63,9 @@
                             </div>
                         </a>
                     @empty
-                        <x-empty-state :show-mark="false" :framed="false" title="Belum ada barang" description="Tambahkan barang pertama untuk mulai menyewakan." action-label="Tambah Barang" :action-url="route('my-items.create')" />
+                        <x-empty-state :show-mark="false" :framed="false" title="Belum ada barang aktif"
+                            :description="$totalItemsCount ? 'Kelola publikasi barang Anda dari halaman Barang Saya.' : 'Tambahkan barang pertama untuk mulai menyewakan.'"
+                            :action-label="$totalItemsCount ? null : 'Tambah Barang'" :action-url="route('my-items.create')" />
                     @endforelse
                 </div>
             </div>

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\BookingStatus;
+use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemPhoto;
@@ -127,6 +129,29 @@ class MyItemTest extends TestCase
         $this->actingAs($user)
             ->put(route('my-items.update', $item), $payload)
             ->assertForbidden();
+    }
+
+    public function test_inactive_item_with_cancelled_booking_keeps_its_history_and_hides_delete_action(): void
+    {
+        $owner = User::factory()->create();
+        $inactive = Item::factory()->for($owner, 'user')->inactive()->create();
+        $active = Item::factory()->for($owner, 'user')->create();
+        $booking = Booking::factory()->for($inactive)->create(['status' => BookingStatus::Cancelled]);
+
+        $this->actingAs($owner)->get(route('my-items.index'))->assertOk()
+            ->assertSee($inactive->name)
+            ->assertSee('Barang ini disimpan karena memiliki riwayat pemesanan.')
+            ->assertDontSee('action="'.route('my-items.destroy', $inactive).'"', false)
+            ->assertSee('action="'.route('my-items.destroy', $active).'"', false);
+        $this->get(route('owner.dashboard'))->assertOk()
+            ->assertViewHas('recentItems', fn ($items): bool => $items->modelKeys() === [$active->id])
+            ->assertViewHas('recentIncomingBookings', fn ($bookings): bool => $bookings->modelKeys() === [$booking->id]);
+
+        $this->from(route('my-items.index'))->delete(route('my-items.destroy', $inactive))
+            ->assertRedirect(route('my-items.index'))
+            ->assertSessionHasErrors('item');
+        $this->assertModelExists($inactive);
+        $this->assertModelExists($booking);
     }
 
     public function test_user_cannot_delete_another_users_item(): void

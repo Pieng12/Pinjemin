@@ -71,7 +71,7 @@
             <form id="method-new" data-form-id="method-new" data-error-bag="method-new" data-has-qris="false" method="POST" action="{{ route(($platform ? 'admin.' : '').'payment-methods.store') }}" enctype="multipart/form-data" class="mt-5 grid gap-4" data-payment-method-form data-private-image-upload>
                 @csrf
                 @include('payment-methods.partials.fields', ['current' => null])
-                <div class="owner-form-actions mt-0"><x-button type="submit">Tambah Metode</x-button></div>
+                <div @class(['owner-form-actions mt-0', 'justify-start' => ! $platform])><x-button type="submit">Tambah Metode</x-button></div>
             </form>
         </div>
     </section>

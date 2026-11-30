@@ -9,7 +9,7 @@
             <x-button :href="route('my-items.show', $item)" variant="outline">Lihat Barang</x-button>
         </x-owner-heading>
 
-        <div class="mt-6 max-w-4xl">
+        <div class="mt-6">
             @if ($item->photos->count())
                 <div class="card card-pad">
                     <h2 class="font-semibold text-zinc-950">Foto barang</h2>
@@ -43,9 +43,9 @@
                 @csrf
                 @method('PUT')
                 @include('my-items.partials.form')
-                <div class="owner-form-actions">
-                    <x-button :href="route('my-items.show', $item)" variant="outline">Batal</x-button>
+                <div class="owner-form-actions justify-start">
                     <x-button type="submit">Simpan Perubahan</x-button>
+                    <x-button :href="route('my-items.show', $item)" variant="outline">Batal</x-button>
                 </div>
             </form>
         </div>

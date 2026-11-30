@@ -57,17 +57,21 @@
                                             <p class="text-xs text-zinc-600">Berlaku untuk pemesanan berikutnya.</p>
                                             <x-button type="submit" variant="outline" class="w-full">Simpan Persyaratan</x-button>
                                         </form>
-                                        <div class="mt-4 grid grid-cols-2 gap-2 border-t border-zinc-200 pt-3">
+                                        <div @class(['mt-4 grid gap-2 border-t border-zinc-200 pt-3', 'grid-cols-2' => ! $item->bookings_exists])>
                                             <form method="POST" action="{{ route('my-items.toggle-status', $item) }}">
                                                 @csrf
                                                 @method('PATCH')
                                                 <x-button type="submit" variant="outline" class="w-full px-2">{{ $item->is_active && $item->status === \App\ItemStatus::Available ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                             </form>
-                                            <form method="POST" action="{{ route('my-items.destroy', $item) }}" data-confirm data-confirm-title="Hapus barang?" data-confirm-description="Barang dapat dihapus jika belum memiliki riwayat pemesanan.">
-                                                @csrf
-                                                @method('DELETE')
-                                                <x-button type="submit" variant="danger" class="w-full px-2">Hapus</x-button>
-                                            </form>
+                                            @if($item->bookings_exists)
+                                                <p class="text-xs leading-5 text-zinc-600">Barang ini disimpan karena memiliki riwayat pemesanan.</p>
+                                            @else
+                                                <form method="POST" action="{{ route('my-items.destroy', $item) }}" data-confirm data-confirm-title="Hapus barang?" data-confirm-description="Barang akan dihapus dari daftar Barang Saya.">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <x-button type="submit" variant="danger" class="w-full px-2">Hapus</x-button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </div>
                                 </details>

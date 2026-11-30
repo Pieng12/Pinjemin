@@ -41,6 +41,7 @@ class OwnerDashboardController extends Controller
                 ->limit(4)
                 ->get(),
             'recentItems' => $user->items()
+                ->marketplace()
                 ->with(['category', 'primaryPhoto'])
                 ->latest()
                 ->orderByDesc('id')
